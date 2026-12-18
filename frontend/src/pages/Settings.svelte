@@ -1,0 +1,47 @@
+<script>
+  import PageHead from '../lib/PageHead.svelte';
+  import Icon from '../lib/Icon.svelte';
+  import Security from './settings/Security.svelte';
+  import Backups from './settings/Backups.svelte';
+  import About from './settings/About.svelte';
+
+  let { tab, status } = $props();
+  const tabs = [
+    { id: 'seguridad', label: 'Seguridad', icon: 'shield', sub: 'Bloqueo, contraseña y PIN' },
+    { id: 'respaldos', label: 'Respaldos', icon: 'archive', sub: 'Copias y exportación' },
+    { id: 'acerca', label: 'Acerca de', icon: 'info', sub: 'Versión y licencia' },
+  ];
+</script>
+
+<PageHead cmd="reves --ajustes" title="Ajustes" />
+
+<div class="layout">
+  <nav class="card sub">
+    {#each tabs as t}
+      <a href="#/ajustes/{t.id}" class:on={tab === t.id}>
+        <span class="ic"><Icon name={t.icon} size={16} stroke={tab === t.id ? '#e0343f' : 'currentColor'} /></span>
+        <span class="tx"><b>{t.label}</b><small>{t.sub}</small></span>
+      </a>
+    {/each}
+  </nav>
+  <div class="content">
+    {#if tab === 'respaldos'}<Backups />
+    {:else if tab === 'acerca'}<About {status} />
+    {:else}<Security />{/if}
+  </div>
+</div>
+
+<style>
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .sub { padding: 8px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 24px; }
+  .sub a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; color: var(--tx-2); transition: background .15s; }
+  .sub a:hover { background: #18181d; color: var(--tx); }
+  .sub a.on { background: #1c1c22; color: #fff; }
+  .ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #101014; border: 1px solid var(--line); }
+  .on .ic { background: #1a1215; border-color: #3a2a2d; }
+  .tx { display: flex; flex-direction: column; }
+  .tx b { font-size: 14px; font-weight: 600; }
+  .tx small { font-size: 12px; color: var(--tx-4); }
+  .content { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sub { position: static; } }
+</style>

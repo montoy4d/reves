@@ -3,4 +3,4 @@
 Creado por Adrián Montoya (Montoy4d). Licencia MIT.
 """
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.2.0.dev0"

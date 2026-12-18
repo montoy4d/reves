@@ -38,32 +38,46 @@ Un pentest suele quedar repartido en carpetas sin estructura, notas en varias ap
 ## Seguridad
 
 - Solo escucha en `127.0.0.1`; nunca en la red local ni en internet.
-- Contraseña maestra (Argon2id) y datos cifrados en disco.
-- Bloqueo automático por inactividad.
+- Contraseña maestra (Argon2id) y base de datos cifrada con SQLCipher.
+- PIN para desbloquear rápido y clave de recuperación que se muestra una sola vez.
+- Bloqueo automático por inactividad y contraseña maestra cada 12 horas.
+- Copia de seguridad automática diaria.
 - Sin telemetría ni conexiones externas.
 
 ¿Encontraste una vulnerabilidad? Lee [SECURITY.md](SECURITY.md).
 
-## Instalación (desarrollo)
+## Instalación
 
-Requiere Python 3.11 o superior.
+Requiere Python 3.11 o superior y [pipx](https://pipx.pypa.io).
 
 ```bash
-git clone https://github.com/montoy4d/reves.git
-cd reves
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pipx install git+https://github.com/montoy4d/reves.git
 reves
 ```
 
-Reves abre tu navegador en `http://127.0.0.1:7340`.
+Reves abre tu navegador en `http://127.0.0.1:7340`. La primera vez te guía para crear tu bóveda: contraseña maestra, PIN y clave de recuperación.
 
-Opciones: `reves --port 7341` cambia el puerto y `reves --no-browser` no abre el navegador.
+| Opción | Uso |
+|---|---|
+| `reves --port 7341` | Cambia el puerto |
+| `reves --data-dir RUTA` | Usa otra carpeta de datos (por defecto `~/.reves`) |
+| `reves --no-browser` | No abre el navegador |
+
+### Para desarrollo
+
+```bash
+git clone https://github.com/montoy4d/reves.git && cd reves
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
+La interfaz vive en `frontend/` (Svelte). Para recompilarla: `cd frontend && npm install && npm run build`.
 
 ## Hoja de ruta
 
 - [x] Base del proyecto
-- [ ] Contraseña maestra, cifrado y desbloqueo
+- [x] Contraseña maestra, PIN, clave de recuperación, cifrado y respaldos
 - [ ] Proyectos, alcance y documentos
 - [ ] Bitácora y notas
 - [ ] Hallazgos y evidencias

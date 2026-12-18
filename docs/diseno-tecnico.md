@@ -122,7 +122,7 @@ El PIN nunca toca el disco por sí solo. Si alguien copia `~/.reves`, el PIN no 
 - Al desbloquear, el servidor entrega una cookie de sesión aleatoria de 256 bits: `HttpOnly`, `SameSite=Strict`, `Path=/`, sin fecha de expiración (muere al cerrar el navegador).
 - Toda petición que cambia datos exige además la cabecera `X-Reves-CSRF` con un token que la interfaz obtiene al desbloquear. Otra web no puede leerlo ni enviarlo.
 - Se valida `Host` (contra DNS rebinding) y `Origin` (contra peticiones de otros sitios).
-- Un solo usuario: si se abre otra pestaña o navegador, comparte el mismo estado de bloqueo.
+- Un solo usuario: las pestañas del mismo navegador comparten la sesión. Un navegador nuevo, sin la cookie, siempre debe ingresar la contraseña maestra aunque la bóveda esté abierta.
 - Los intentos de contraseña maestra tienen una espera creciente (1 s, 2 s, 4 s…) para frenar fuerza bruta contra el servidor local.
 
 ## 5. Archivos adjuntos
@@ -237,7 +237,7 @@ La interfaz sigue las pantallas aprobadas en el lienzo "Reves — Pantallas".
 - **Paleta:** fondo `#0d0d10`, tarjetas `#141418` con borde `#222228` y radio de 14 px, rojo `#e0343f` / `#ff5a64`, grises para el texto secundario.
 - **Severidades:** Crítica `#b31b26`, Alta `#e0343f`, Media `#d9731f`, Baja `#c49a2c` (con texto oscuro).
 - **Tipografía:** Inter para la interfaz y JetBrains Mono para datos técnicos, código, IP y la marca.
-- **Fondo con vida, sin ruido:** una cuadrícula muy tenue y un brillo rojo difuso en una esquina, como en montoy4d.com. Nunca un fondo plano, nunca algo que distraiga.
+- **Fondo con vida, sin ruido, propio de Reves:** una matriz de puntos que se desvanece desde una esquina, un brillo granate que respira lento en la esquina opuesta y una franja diagonal casi invisible. Comparte la vibra de montoy4d.com sin copiar su cuadrícula. Nunca un fondo plano, nunca algo que distraiga.
 - **Alineación:** las tarjetas vecinas comparten altura; sin huecos ni cajas desfasadas.
 - **Sin barra lateral roja genérica** como indicador de elemento activo.
 - **Movimiento sutil:** transiciones cortas, animaciones en bucle sin cortes visibles, nada llamativo.

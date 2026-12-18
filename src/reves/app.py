@@ -1,17 +1,36 @@
 """Aplicación web local de Reves."""
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+import asyncio
+import contextlib
+import hmac
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from reves import __version__
-from reves.config import DEFAULT_PORT, allowed_hosts
+from reves import __version__, backups
+from reves.config import DEFAULT_PORT, allowed_hosts, allowed_origins, default_data_dir
+from reves.vault import Vault, VaultError
+
+STATIC = Path(__file__).parent / "static"
+COOKIE = "reves_session"
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+PRE_SESSION = {
+    "/api/vault/create",
+    "/api/vault/unlock",
+    "/api/vault/unlock-pin",
+    "/api/vault/recover",
+}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; "
-        "base-uri 'none'; form-action 'self'"
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+        "script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -19,48 +38,238 @@ SECURITY_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Cache-Control": "no-store",
 }
 
-PLACEHOLDER = """<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Reves</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0d10;color:#ececef;
-font-family:Inter,system-ui,sans-serif}
-.w{text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}
-.l{font:600 56px ui-monospace,"JetBrains Mono",monospace;letter-spacing:-2px}.l span{color:#e0343f}
-p{margin:0;color:#9a9aa3}.b{font:12px ui-monospace,monospace;color:#6f6f78}.b b{color:#b9b9c0}
-</style></head>
-<body><div class="w"><div class="l">re<span>v</span>&#477;s</div>
-<p>Base del proyecto en funcionamiento. Las funciones llegan por etapas.</p>
-<div class="b">v{version} &middot; 127.0.0.1 &middot; by <b>Montoy4d</b></div>
-</div></body></html>"""
+PLACEHOLDER = """<!doctype html><meta charset="utf-8"><title>Reves</title>
+<body style="background:#0d0d10;color:#ececef;font-family:system-ui;display:grid;place-items:center;
+min-height:100vh;margin:0"><p>La interfaz no está compilada. Ejecuta <code>npm run build</code> en
+<code>frontend/</code>.</p></body>"""
 
 
-def create_app(port: int = DEFAULT_PORT) -> FastAPI:
+# --- modelos ---------------------------------------------------------------
+class CreateIn(BaseModel):
+    password: str
+    pin: str
+
+
+class PasswordIn(BaseModel):
+    password: str
+
+
+class PinIn(BaseModel):
+    pin: str
+
+
+class RecoverIn(BaseModel):
+    code: str
+    new_password: str
+
+
+class ChangePasswordIn(BaseModel):
+    current: str
+    new: str
+
+
+class ChangePinIn(BaseModel):
+    password: str
+    pin: str
+
+
+class SettingsIn(BaseModel):
+    idle_minutes: int | None = None
+    master_hours: int | None = None
+    backups_keep: int | None = None
+
+
+def create_app(
+    port: int = DEFAULT_PORT, vault: Vault | None = None, tick_seconds: float = 5
+) -> FastAPI:
+    vault = vault or Vault(default_data_dir())
+    origins = allowed_origins(port)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        async def ticker():
+            while True:
+                await asyncio.sleep(tick_seconds)
+                await asyncio.to_thread(vault.tick)
+
+        task = asyncio.create_task(ticker())
+        try:
+            yield
+        finally:
+            task.cancel()
+            vault.close()
+
     app = FastAPI(
         title="Reves",
         version=__version__,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
+        lifespan=lifespan,
     )
+    app.state.vault = vault
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts(port))
 
     @app.middleware("http")
-    async def security_headers(request: Request, call_next):
+    async def guard(request: Request, call_next):
+        path = request.url.path
+        if path.startswith("/api/"):
+            origin = request.headers.get("origin")
+            if origin and origin not in origins:
+                return JSONResponse({"detail": "Origen no permitido."}, 403)
+            if request.method not in SAFE_METHODS:
+                # Cabecera propia: obliga a una verificación previa que otros sitios no pasan.
+                if request.headers.get("x-reves") != "1":
+                    return JSONResponse({"detail": "Petición rechazada."}, 403)
+                if path not in PRE_SESSION:
+                    expected = vault.csrf_for(request.cookies.get(COOKIE))
+                    sent = request.headers.get("x-reves-csrf", "")
+                    if not expected or not hmac.compare_digest(sent, expected):
+                        return JSONResponse({"detail": "Sesión no válida."}, 403)
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
             response.headers[name] = value
+        if path.startswith("/api/") or path == "/":
+            response.headers["Cache-Control"] = "no-store"
         return response
 
-    @app.get("/", response_class=HTMLResponse)
-    async def index() -> str:
-        return PLACEHOLDER.replace("{version}", __version__)
+    @app.exception_handler(VaultError)
+    async def vault_error(_request: Request, exc: VaultError):
+        headers = {"Retry-After": str(int(exc.retry_after) + 1)} if exc.retry_after else None
+        body = {"detail": exc.message}
+        if exc.retry_after:
+            body["retry_after"] = exc.retry_after
+        return JSONResponse(body, exc.status, headers=headers)
 
+    # --- sesión ------------------------------------------------------------
+    def start_session(request: Request, extra: dict | None = None) -> JSONResponse:
+        cookie = request.cookies.get(COOKIE)
+        csrf = vault.csrf_for(cookie)
+        if not csrf:
+            cookie, csrf = vault.new_session()
+        resp = JSONResponse({**vault.status(), "csrf": csrf, **(extra or {})})
+        resp.set_cookie(COOKIE, cookie, httponly=True, samesite="strict", path="/")
+        return resp
+
+    def session(request: Request) -> Vault:
+        if not vault.csrf_for(request.cookies.get(COOKIE)):
+            raise VaultError("Sesión no válida.", 401)
+        vault.require_open()
+        vault.touch()
+        return vault
+
+    # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")
-    async def health() -> JSONResponse:
-        return JSONResponse({"status": "ok", "version": __version__})
+    def health():
+        return {"status": "ok", "version": __version__}
+
+    @app.get("/api/vault/status")
+    def status(request: Request):
+        out = {**vault.status(), "version": __version__}
+        csrf = vault.csrf_for(request.cookies.get(COOKIE))
+        if csrf:
+            out["csrf"] = csrf
+        elif out["state"] in ("unlocked", "pin_locked"):
+            # Un navegador sin sesión nunca ve la bóveda abierta: debe usar la contraseña.
+            out["state"] = "closed"
+            out.pop("pin_attempts_left", None)
+        return out
+
+    @app.post("/api/vault/create")
+    def create(body: CreateIn, request: Request):
+        code = vault.create(body.password, body.pin)
+        return start_session(request, {"recovery_code": code})
+
+    @app.post("/api/vault/unlock")
+    def unlock(body: PasswordIn, request: Request):
+        vault.unlock_password(body.password)
+        return start_session(request)
+
+    @app.post("/api/vault/unlock-pin")
+    def unlock_pin(body: PinIn, request: Request):
+        vault.unlock_pin(body.pin)
+        return start_session(request)
+
+    @app.post("/api/vault/recover")
+    def recover(body: RecoverIn, request: Request):
+        vault.recover(body.code, body.new_password)
+        return start_session(request)
+
+    @app.post("/api/vault/lock")
+    def lock():
+        vault.lock()
+        return vault.status()
+
+    @app.post("/api/vault/close")
+    def close():
+        vault.close()
+        resp = JSONResponse(vault.status())
+        resp.delete_cookie(COOKIE, path="/")
+        return resp
+
+    @app.post("/api/vault/activity")
+    def activity(_v: Vault = Depends(session)):
+        return {"ok": True}
+
+    # --- seguridad y ajustes -----------------------------------------------
+    @app.get("/api/settings")
+    def get_settings(v: Vault = Depends(session)):
+        return v.get_settings()
+
+    @app.put("/api/settings")
+    def put_settings(body: SettingsIn, v: Vault = Depends(session)):
+        return v.update_settings(body.model_dump())
+
+    @app.post("/api/security/password")
+    def change_password(body: ChangePasswordIn, v: Vault = Depends(session)):
+        v.change_password(body.current, body.new)
+        return {"ok": True}
+
+    @app.post("/api/security/pin")
+    def change_pin(body: ChangePinIn, v: Vault = Depends(session)):
+        v.change_pin(body.password, body.pin)
+        return {"ok": True}
+
+    @app.post("/api/security/recovery-key")
+    def new_recovery(body: PasswordIn, v: Vault = Depends(session)):
+        return {"recovery_code": v.new_recovery_code(body.password)}
+
+    # --- respaldos ---------------------------------------------------------
+    @app.get("/api/backups")
+    def list_backups(v: Vault = Depends(session)):
+        return {"folder": str(backups.backups_dir(v)), "items": backups.list_auto(v)}
+
+    @app.post("/api/backups/now")
+    def backup_now(v: Vault = Depends(session)):
+        backups.create_auto(v)
+        return {"folder": str(backups.backups_dir(v)), "items": backups.list_auto(v)}
+
+    @app.post("/api/backups/export")
+    def export_backup(v: Vault = Depends(session)):
+        data = backups.build(v)
+        name = f"reves-respaldo-{datetime.now():%Y-%m-%d}.reves"
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
+
+    # --- interfaz ------------------------------------------------------------
+    if (STATIC / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=STATIC / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse({"detail": "No encontrado."}, 404)
+        target = (STATIC / path).resolve()
+        if path and target.is_file() and STATIC.resolve() in target.parents:
+            return FileResponse(target)
+        index = STATIC / "index.html"
+        if index.is_file():
+            return FileResponse(index)
+        return HTMLResponse(PLACEHOLDER)
 
     return app
