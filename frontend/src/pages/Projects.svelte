@@ -1,7 +1,7 @@
 <script>
   import PageHead from '../lib/PageHead.svelte';
-  import Empty from '../lib/Empty.svelte';
   import Icon from '../lib/Icon.svelte';
+  import Empty from '../lib/Empty.svelte';
   import Upcoming from '../lib/Upcoming.svelte';
   import ProjectForm from './project/ProjectForm.svelte';
   import { PRACTICE, kindOf, stageLabel, tagStyle, money } from '../lib/labels.js';
@@ -56,16 +56,14 @@
   {#if all.length}
     <label class="search"><Icon name="search" size={15} /><input bind:value={q} placeholder="Buscar proyecto, cliente o activo" /></label>
   {/if}
-  <button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>
+  {#if all.length}<button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/if}
 </PageHead>
 
 {#if data && !all.length}
-  <section class="card empty">
-    <div class="ico"><Icon name="folder" size={22} stroke="#e0343f" /></div>
-    <h2>Crea tu primer proyecto</h2>
-    <p>Cada proyecto es un expediente: alcance, documentos y su avance por etapas, todo cifrado en este equipo.</p>
-    <button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>
-  </section>
+  <Empty icon="folder" title="Crea tu primer proyecto"
+    text="Cada proyecto es un expediente cifrado en este equipo: un cliente, un programa de bug bounty o tu práctica, con su alcance y su avance por etapas.">
+    {#snippet action()}<button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/snippet}
+  </Empty>
 {:else if data}
   <div class="bar">
     <div class="chips">
@@ -104,7 +102,8 @@
           </div>
         </a>
       {:else}
-        <p class="none">Ningún proyecto coincide con el filtro.</p>
+        <div class="nomatch"><div class="card nm2"><Icon name="search" size={18} stroke="#8b8b94" /><b>Sin resultados</b><span>Ningún proyecto coincide con este filtro o búsqueda.</span>
+          <button class="btn ghost sm" onclick={() => { filter = 'todos'; subfilter = 'todas'; q = ''; }}>Ver todos</button></div></div>
       {/each}
     </div>
     <Upcoming items={data.upcoming} empty="Sin fechas en los próximos 60 días." />
@@ -140,11 +139,9 @@
   .ft b { color: var(--tx); font-weight: 600; }
   .note { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note.warn { color: #ff6b74; font-weight: 600; }
-  .none { color: var(--tx-4); margin: 8px 0; }
-  .empty { min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 48px 24px; position: relative; overflow: hidden; }
-  .empty::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 50% 60% at 50% 0%, rgba(224, 52, 63, .07), transparent 70%); }
-  .empty .ico { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: #1a1215; border: 1px solid #3a2a2d; }
-  .empty h2 { margin: 0; font-size: 18px; }
-  .empty p { margin: 0 0 6px; max-width: 440px; color: var(--tx-3); }
+  .nomatch { grid-column: 1 / -1; display: flex; justify-content: center; }
+  .nm2 { max-width: 420px; width: 100%; padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .nm2 b { font-size: 15px; }
+  .nm2 span { color: var(--tx-3); font-size: 13.5px; margin-bottom: 6px; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 </style>
