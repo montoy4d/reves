@@ -5,10 +5,12 @@
   import Backups from './settings/Backups.svelte';
   import About from './settings/About.svelte';
   import ProjectDefaults from './settings/ProjectDefaults.svelte';
+  import Catalogs from './settings/Catalogs.svelte';
 
   let { tab, status } = $props();
   const tabs = [
     { id: 'seguridad', label: 'Seguridad', icon: 'shield', sub: 'Bloqueo, contraseña y PIN' },
+    { id: 'catalogos', label: 'Catálogos', icon: 'template', sub: 'Servicios, documentos y activos' },
     { id: 'proyectos', label: 'Proyectos', icon: 'folder', sub: 'Re-test y valores iniciales' },
     { id: 'respaldos', label: 'Respaldos', icon: 'archive', sub: 'Copias y exportación' },
     { id: 'acerca', label: 'Acerca de', icon: 'info', sub: 'Versión y licencia' },
@@ -29,6 +31,7 @@
   <div class="content">
     {#if tab === 'respaldos'}<Backups />
     {:else if tab === 'proyectos'}<ProjectDefaults />
+    {:else if tab === 'catalogos'}<Catalogs />
     {:else if tab === 'acerca'}<About {status} />
     {:else}<Security />{/if}
   </div>

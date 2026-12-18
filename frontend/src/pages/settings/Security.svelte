@@ -5,6 +5,7 @@
   import Strength from '../../lib/Strength.svelte';
   import RecoveryKey from '../../lib/RecoveryKey.svelte';
   import Icon from '../../lib/Icon.svelte';
+  import Select from '../../lib/Select.svelte';
   import { strength } from '../../lib/strength.js';
   import { ago } from '../../lib/time.js';
   import { get, put, post } from '../../lib/api.js';
@@ -108,13 +109,9 @@
           {#if r.id === 'lock'}
             <div class="two">
               <div class="field"><label for="idle">Pedir PIN tras inactividad</label>
-                <select id="idle" class="input" bind:value={s.idle_minutes} onchange={saveLock}>
-                  {#each [5, 10, 15, 30, 60, 120] as m}<option value={m}>{m} minutos</option>{/each}
-                </select></div>
+                <Select id="idle" bind:value={s.idle_minutes} onchange={saveLock} options={[5, 10, 15, 30, 60, 120].map((m) => ({ value: m, label: `${m} minutos` }))} /></div>
               <div class="field"><label for="mh">Pedir contraseña maestra cada</label>
-                <select id="mh" class="input" bind:value={s.master_hours} onchange={saveLock}>
-                  {#each [4, 8, 12, 24] as h}<option value={h}>{h} horas</option>{/each}
-                </select></div>
+                <Select id="mh" bind:value={s.master_hours} onchange={saveLock} options={[4, 8, 12, 24].map((h) => ({ value: h, label: `${h} horas` }))} /></div>
             </div>
             <ol class="flow" aria-label="Cómo se bloquea Reves">
               <li><span class="dot ok"></span><b>Abierto</b><small>mientras trabajas</small></li>

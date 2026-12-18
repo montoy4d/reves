@@ -55,7 +55,7 @@ def test_stage_gating(client):
     pid = p["id"]
     r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
     assert r.status_code == 409
-    assert "Carta de autorización" in r.json()["detail"]
+    assert "firmar Autorización" in r.json()["detail"]
     client.post(f"/api/projects/{pid}/scope", json={"value": "app.tuempresa.com", "kind": "web"})
     for kind in ("nda", "alcance", "autorizacion"):
         client.post(
@@ -82,7 +82,7 @@ def test_expired_authorization_blocks(client):
         json={"title": "carta", "kind": "autorizacion", "status": "firmado", "valid_until": past},
     )
     r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
-    assert r.status_code == 409 and "vencida" in r.json()["detail"]
+    assert r.status_code == 409 and "venció" in r.json()["detail"]
 
 
 def test_retest_optional(client):
@@ -186,7 +186,15 @@ def test_migration_makes_backup_first(client, vault):
     key = bytes(vault._dek)
     vault.close()
     con = rdb.open_db(vault.db_path, key)
-    for t in ("documents", "files", "scope_rules", "scope_items", "stage_events", "projects"):
+    for t in (
+        "catalog",
+        "documents",
+        "files",
+        "scope_rules",
+        "scope_items",
+        "stage_events",
+        "projects",
+    ):
         con.execute(f"DROP TABLE {t}")
     con.execute("PRAGMA user_version = 1")
     con.close()
@@ -195,3 +203,61 @@ def test_migration_makes_backup_first(client, vault):
     assert any(n.startswith("antes-de-v2") for n in names)
     client.headers["X-Reves-CSRF"] = client.get("/api/vault/status").json()["csrf"]
     assert client.get("/api/projects").status_code == 200
+
+
+def test_catalog_drives_rules(client):
+    create(client)
+    cat = client.get("/api/catalog").json()
+    assert cat["service"] == []
+    assert {d["id"] for d in cat["doc_type"]} >= {"nda", "autorizacion"}
+    # Un pentester que no usa NDA lo deja de exigir
+    client.patch("/api/catalog/doc_type/nda", json={"required": False})
+    t = client.post(
+        "/api/catalog/doc_type", json={"name": "Contrato marco", "grp": "legal", "required": True}
+    ).json()
+    pid = new_project(client)["id"]
+    client.post(f"/api/projects/{pid}/scope", json={"value": "app.tuempresa.com", "kind": "web"})
+    for kind in ("alcance", "autorizacion"):
+        client.post(
+            f"/api/projects/{pid}/documents",
+            json={"title": kind, "kind": kind, "status": "firmado"},
+        )
+    r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
+    assert (
+        r.status_code == 409
+        and "Contrato marco" in r.json()["detail"]
+        and "NDA" not in r.json()["detail"]
+    )
+    client.post(
+        f"/api/projects/{pid}/documents", json={"title": "c", "kind": t["id"], "status": "firmado"}
+    )
+    assert client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"}).status_code == 200
+
+
+def test_catalog_crud_and_usage(client):
+    create(client)
+    s = client.post("/api/catalog/service", json={"name": "Red Team"}).json()
+    assert client.post("/api/catalog/service", json={"name": "red team"}).status_code == 409
+    assert (
+        client.patch(f"/api/catalog/service/{s['id']}", json={"name": "Red Team externo"}).json()[
+            "name"
+        ]
+        == "Red Team externo"
+    )
+    a = client.post("/api/catalog/asset_type", json={"name": "Wi-Fi", "color": "#ff8a3d"}).json()
+    assert (
+        client.post("/api/catalog/asset_type", json={"name": "x", "color": "red"}).status_code
+        == 400
+    )
+    pid = new_project(client)["id"]
+    client.post(f"/api/projects/{pid}/scope", json={"value": "SSID corp", "kind": a["id"]})
+    r = client.delete(f"/api/catalog/asset_type/{a['id']}")
+    assert r.status_code == 409 and "en uso" in r.json()["detail"].lower()
+    assert (
+        client.post(
+            f"/api/projects/{pid}/scope", json={"value": "x", "kind": "inexistente"}
+        ).status_code
+        == 400
+    )
+    assert client.delete(f"/api/catalog/service/{s['id']}").status_code == 200
+    assert client.get("/api/catalog/nope").status_code in (404, 405)

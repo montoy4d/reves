@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from reves import db, files
+from reves import catalog, db, files
 
 if TYPE_CHECKING:
     from reves.vault import Vault
@@ -13,11 +13,8 @@ if TYPE_CHECKING:
 KINDS = ("cliente", "laboratorio", "ctf", "propio")
 CLIENT_STAGES = ("contacto", "propuesta", "documentos", "ejecucion", "informe", "retest", "cierre")
 LAB_STAGES = ("ejecucion", "informe", "cierre")
-SCOPE_KINDS = ("web", "api", "dominio", "ip", "rango", "movil", "otro")
 RULE_KINDS = ("condicion", "prohibido")
-DOC_KINDS = ("nda", "propuesta", "alcance", "autorizacion", "anexo", "otro")
 DOC_STATUS = ("borrador", "enviado", "firmado", "aceptado", "adjunto")
-REQUIRED_DOCS = ("nda", "alcance", "autorizacion")
 
 PROJECT_FIELDS = (
     "code",
@@ -241,23 +238,22 @@ def blockers(con, p: dict, target: str) -> list[str]:
             "SELECT kind, status, valid_until FROM documents WHERE project_id = ?", (p["id"],)
         )
     )
-    signed = {d["kind"] for d in docs if d["status"] in ("firmado", "aceptado")}
-    names = {
-        "nda": "NDA firmado",
-        "alcance": "Alcance firmado",
-        "autorizacion": "Carta de autorización firmada",
-    }
-    out += [names[k] for k in REQUIRED_DOCS if k not in signed]
-    auth = [d for d in docs if d["kind"] == "autorizacion" and d["status"] == "firmado"]
-    if auth and target == "ejecucion":
-        limits = [parse_date(d["valid_until"]) for d in auth if d["valid_until"]]
-        if limits and max(limits) < today():
-            out.append("Autorización vigente (la carta está vencida)")
+    signed = [d for d in docs if d["status"] in ("firmado", "aceptado")]
+    for t in catalog.items(con, "doc_type"):
+        if not t["required"]:
+            continue
+        mine = [d for d in signed if d["kind"] == t["id"]]
+        if not mine:
+            out.append(f"firmar {t['name']}")
+        elif t["expires"] and target == "ejecucion":
+            limits = [parse_date(d["valid_until"]) for d in mine if d["valid_until"]]
+            if limits and max(limits) < today():
+                out.append(f"renovar {t['name']} (venció)")
     in_scope = con.execute(
         "SELECT count(*) FROM scope_items WHERE project_id = ? AND in_scope = 1", (p["id"],)
     ).fetchone()[0]
     if not in_scope:
-        out.append("Al menos un activo dentro del alcance")
+        out.append("agregar un activo al alcance")
     return out
 
 
@@ -315,9 +311,7 @@ def _text(v, field: str, limit: int = 500, required: bool = False) -> str:
 
 
 def save_scope_item(vault: "Vault", pid: str, data: dict, item_id: str | None = None) -> dict:
-    kind = data.get("kind", "otro")
-    if kind not in SCOPE_KINDS:
-        raise ProjectError("Tipo de activo no válido.")
+    kind = data.get("kind") or "otro"
     row = {
         "value": _text(data.get("value"), "el activo", 300, required=True),
         "kind": kind,
@@ -327,6 +321,8 @@ def save_scope_item(vault: "Vault", pid: str, data: dict, item_id: str | None = 
     }
     with vault.conn() as con:
         _get_row(con, pid)
+        if not catalog.exists(con, "asset_type", kind):
+            raise ProjectError("Tipo de activo no válido.")
         if item_id:
             n = con.execute(
                 "UPDATE scope_items SET value=:value, kind=:kind, env=:env, in_scope=:in_scope, "
@@ -407,9 +403,7 @@ def _doc_fields(data: dict) -> dict:
     if "title" in data:
         out["title"] = _text(data["title"], "el título", 200, required=True)
     if "kind" in data:
-        if data["kind"] not in DOC_KINDS:
-            raise ProjectError("Tipo de documento no válido.")
-        out["kind"] = data["kind"]
+        out["kind"] = str(data["kind"] or "")
     if "status" in data:
         if data["status"] not in DOC_STATUS:
             raise ProjectError("Estado de documento no válido.")
@@ -429,6 +423,8 @@ def add_document(vault: "Vault", pid: str, data: dict, file_id: str | None) -> d
         raise ProjectError("Falta el título del documento.")
     with vault.conn() as con:
         _get_row(con, pid)
+        if not catalog.exists(con, "doc_type", fields["kind"]):
+            raise ProjectError("Tipo de documento no válido.")
         did = uuid.uuid4().hex
         row = {
             "id": did,
@@ -453,6 +449,8 @@ def add_document(vault: "Vault", pid: str, data: dict, file_id: str | None) -> d
 def update_document(vault: "Vault", pid: str, did: str, data: dict) -> dict:
     fields = _doc_fields(data)
     with vault.conn() as con:
+        if "kind" in fields and not catalog.exists(con, "doc_type", fields["kind"]):
+            raise ProjectError("Tipo de documento no válido.")
         if fields:
             fields["updated_at"] = now()
             sets = ", ".join(f"{k} = :{k}" for k in fields)
@@ -526,14 +524,17 @@ def upcoming(vault: "Vault", pid: str | None = None, horizon_days: int = 60) -> 
                 add(p["end_date"], "Fin de las pruebas", "fin")
             if idx <= pos["informe"]:
                 add(p["report_date"], "Entrega del informe", "informe")
+            if p["kind"] == "cliente" and idx <= pos["ejecucion"]:
+                for t in catalog.items(con, "doc_type"):
+                    if not t["expires"]:
+                        continue
+                    (vu,) = con.execute(
+                        "SELECT max(valid_until) FROM documents WHERE project_id = ? AND kind = ? "
+                        "AND status IN ('firmado', 'aceptado') AND valid_until IS NOT NULL",
+                        (p["id"], t["id"]),
+                    ).fetchone()
+                    add(vu, f"Vence: {t['name']}", "vence")
             if p["kind"] == "cliente":
-                for (vu,) in con.execute(
-                    "SELECT max(valid_until) FROM documents WHERE project_id = ? "
-                    "AND kind = 'autorizacion' AND status = 'firmado' AND valid_until IS NOT NULL",
-                    (p["id"],),
-                ):
-                    if vu and idx <= pos["ejecucion"]:
-                        add(vu, "Vence la autorización", "autorizacion")
                 if p["retest_enabled"] and p["report_date"] and idx <= pos.get("retest", 99):
                     deadline = parse_date(p["report_date"]) + timedelta(days=p["retest_days"])
                     add(deadline.isoformat(), "Límite del re-test", "retest")

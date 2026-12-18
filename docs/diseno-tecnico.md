@@ -167,7 +167,8 @@ settings · audit_events · portal_links (fase posterior)
 | `templates` | nombre, tipo (informe · propuesta · otro), archivo .docx del usuario, variables detectadas |
 | `reports` | proyecto, plantilla o exportación simple, archivo generado, fecha |
 | `files` | id, nombre original, tipo MIME, tamaño y sha256 (el blob vive en `blobs/` con el id como nombre) |
-| `settings` | PIN, tiempos de bloqueo, idioma, respaldos, preferencias |
+| `catalog` | catálogos de cada usuario: servicios, tipos de documento (grupo, obligatorio para ejecutar, con vencimiento), tipos de activo (con color) y entornos |
+| `settings` | PIN, tiempos de bloqueo, idioma, respaldos, re-test por defecto, preferencias |
 | `audit_events` | eventos de la aplicación: desbloqueos, intentos fallidos, exportaciones, respaldos |
 
 ### Migraciones

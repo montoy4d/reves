@@ -1,6 +1,7 @@
 <script>
   import Section from './Section.svelte';
   import Icon from '../../lib/Icon.svelte';
+  import Select from '../../lib/Select.svelte';
   import { get, put, post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -48,9 +49,7 @@
 
   <Section icon="refresh" title="Copias automáticas" text="Al abrir Reves por primera vez cada día se guarda una copia en tu carpeta de datos.">
     <div class="field"><label for="keep">Conservar</label>
-      <select id="keep" class="input" bind:value={keep} onchange={saveKeep}>
-        {#each [3, 7, 14, 30] as n}<option value={n}>Las últimas {n} copias</option>{/each}
-      </select></div>
+      <Select id="keep" bind:value={keep} onchange={saveKeep} options={[3, 7, 14, 30].map((n) => ({ value: n, label: `Las últimas ${n} copias` }))} /></div>
     {#snippet foot()}<button class="btn ghost sm" onclick={backupNow}><Icon name="archive" size={15} />Crear copia ahora</button>{/snippet}
   </Section>
 </div>

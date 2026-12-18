@@ -2,7 +2,9 @@
   // Crear o editar un proyecto. Al crear, primero se elige el tipo.
   import Modal from '../../lib/Modal.svelte';
   import Icon from '../../lib/Icon.svelte';
-  import { KINDS, SERVICES, tagStyle } from '../../lib/labels.js';
+  import Combobox from '../../lib/Combobox.svelte';
+  import { KINDS, tagStyle } from '../../lib/labels.js';
+  import { cat } from '../../lib/catalog.svelte.js';
   import { post, api, get } from '../../lib/api.js';
 
   let { project = null, onclose, onsaved } = $props();
@@ -62,8 +64,9 @@
       </div>
       {#if isClient}
         <div class="field"><label for="ps">Servicio</label>
-          <input id="ps" class="input" list="services" bind:value={f.service} placeholder="Pentesting Web y API" />
-          <datalist id="services">{#each SERVICES as s}<option value={s}></option>{/each}</datalist></div>
+          <Combobox id="ps" bind:value={f.service} options={cat.service.map((s) => s.name)} placeholder={cat.service.length ? 'Elige o escribe un servicio' : 'Escribe el servicio'}>
+            {#snippet footer()}<a class="manage" href="#/ajustes/catalogos" onclick={onclose}><Icon name="gear" size={13} />Administrar mis servicios</a>{/snippet}
+          </Combobox></div>
         <p class="group">Cliente</p>
         <div class="grid2">
           <div class="field"><label for="co">Empresa</label><input id="co" class="input" bind:value={f.company} placeholder="Tu Empresa S.A." /></div>
@@ -104,6 +107,8 @@
 </Modal>
 
 <style>
+  .manage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--tx-3); }
+  .manage:hover { background: #222229; color: #fff; }
   .lead { margin: -6px 0 0; color: var(--tx-3); }
   .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .kind { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-radius: 12px; border: 1px solid var(--line);

@@ -1,12 +1,15 @@
 <script>
   import Icon from '../../lib/Icon.svelte';
-  import { SCOPE_KINDS, tagStyle } from '../../lib/labels.js';
+  import Select from '../../lib/Select.svelte';
+  import Combobox from '../../lib/Combobox.svelte';
+  import { tagStyle } from '../../lib/labels.js';
+  import { cat, assetType } from '../../lib/catalog.svelte.js';
   import { get, post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
   let { project: p, onchange } = $props();
   let data = $state({ items: [], rules: [] });
-  let form = $state({ value: '', kind: 'web', env: '', notes: '' });
+  let form = $state({ value: '', kind: cat.asset_type[0]?.id || 'otro', env: '', notes: '' });
   let editId = $state(null);
   let edit = $state({});
   let outVal = $state('');
@@ -29,7 +32,8 @@
   let inScope = $derived(data.items.filter((i) => i.in_scope));
   let outScope = $derived(data.items.filter((i) => !i.in_scope));
   const isClient = p.kind === 'cliente';
-  const envs = ['Producción', 'Pruebas', 'Desarrollo', 'Laboratorio'];
+  let typeOpts = $derived(cat.asset_type.map((t) => ({ value: t.id, label: t.name, color: t.color })));
+  let envOpts = $derived(cat.env.map((e) => e.name));
 
   async function add(e) {
     e.preventDefault();
@@ -69,12 +73,11 @@
       <div class="sec-title"><h2>Activos en alcance <small>· {inScope.length}</small></h2></div>
       <form class="addrow" onsubmit={add}>
         <input class="input sm mono" bind:value={form.value} placeholder="app.tuempresa.com, 203.0.113.0/24…" aria-label="Activo" />
-        <select class="input sm" bind:value={form.kind} aria-label="Tipo">{#each Object.entries(SCOPE_KINDS) as [k, v]}<option value={k}>{v.label}</option>{/each}</select>
-        <input class="input sm" list="envs" bind:value={form.env} placeholder="Entorno" aria-label="Entorno" />
+        <Select size="sm" bind:value={form.kind} options={typeOpts} label="Tipo" />
+        <Combobox size="sm" bind:value={form.env} options={envOpts} placeholder="Entorno" label="Entorno" />
         <input class="input sm" bind:value={form.notes} placeholder="Notas" aria-label="Notas" />
         <button class="btn sm" disabled={!form.value.trim()}><Icon name="plus" size={15} width={2.4} />Agregar</button>
       </form>
-      <datalist id="envs">{#each envs as e}<option value={e}></option>{/each}</datalist>
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
       {#if inScope.length}
         <div class="head"><span>Activo</span><span>Tipo</span><span>Entorno</span><span>Notas</span><span></span></div>
@@ -82,8 +85,8 @@
           {#if editId === a.id}
             <div class="r editing">
               <input class="input sm mono" bind:value={edit.value} />
-              <select class="input sm" bind:value={edit.kind}>{#each Object.entries(SCOPE_KINDS) as [k, v]}<option value={k}>{v.label}</option>{/each}</select>
-              <input class="input sm" list="envs" bind:value={edit.env} />
+              <Select size="sm" bind:value={edit.kind} options={typeOpts} label="Tipo" />
+              <Combobox size="sm" bind:value={edit.env} options={envOpts} label="Entorno" />
               <input class="input sm" bind:value={edit.notes} />
               <span class="ra"><button class="icon-btn" onclick={saveEdit} aria-label="Guardar"><Icon name="check" size={15} /></button>
                 <button class="icon-btn" onclick={() => (editId = null)} aria-label="Cancelar"><Icon name="back" size={15} /></button></span>
@@ -91,7 +94,7 @@
           {:else}
             <div class="r">
               <span class="v mono">{a.value}</span>
-              <span><span class="tag" style={tagStyle(SCOPE_KINDS[a.kind].color)}>{SCOPE_KINDS[a.kind].label}</span></span>
+              <span><span class="tag" style={tagStyle(assetType(a.kind).color)}>{assetType(a.kind).name}</span></span>
               <span class="muted">{a.env || '—'}</span>
               <span class="muted nt">{a.notes || '—'}</span>
               <span class="ra"><button class="icon-btn" onclick={() => { editId = a.id; edit = { value: a.value, kind: a.kind, env: a.env, notes: a.notes, in_scope: true }; }} aria-label="Editar"><Icon name="edit" size={15} /></button>
@@ -146,7 +149,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
   .main, .side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .tbl, .out, .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
-  .addrow, .head, .r { display: grid; grid-template-columns: minmax(0, 2fr) 110px minmax(0, 1fr) minmax(0, 1.6fr) 84px; gap: 10px; align-items: center; }
+  .addrow, .head, .r { display: grid; grid-template-columns: minmax(0, 2fr) 130px minmax(0, 1fr) minmax(0, 1.6fr) 84px; gap: 10px; align-items: center; }
   .addrow { padding: 12px; border-radius: 12px; background: #101014; border: 1px dashed #2c2c33; }
   .addrow .btn { width: 100%; padding: 0 8px; }
   .head { padding: 0 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }

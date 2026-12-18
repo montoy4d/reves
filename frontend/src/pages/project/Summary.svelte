@@ -61,8 +61,8 @@
   </ol>
   {#if needsDocs && p.blockers.length}
     <div class="block"><Icon name="lock" size={15} stroke="#e8a33d" />
-      <div><b>Para pasar a Ejecución falta:</b> {p.blockers.join(' · ')}.
-        <a href="#/proyectos/{p.id}/{p.blockers.some((b) => b.includes('activo')) && p.blockers.length === 1 ? 'alcance' : 'documentos'}">Completar →</a></div>
+      <div><b>Antes de pasar a Ejecución:</b> {p.blockers.join(' · ')}.
+        <a href="#/proyectos/{p.id}/{p.blockers.length === 1 && p.blockers[0].includes('alcance') ? 'alcance' : 'documentos'}">Completar →</a></div>
     </div>
   {/if}
   {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}

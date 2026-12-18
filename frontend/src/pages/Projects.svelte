@@ -26,7 +26,7 @@
   function note(p) {
     if (p.archived) return { text: 'Archivado', warn: false };
     if (p.kind === 'cliente' && p.stages.indexOf(p.stage) < p.stages.indexOf('ejecucion') && p.blockers.length)
-      return { text: `Falta: ${p.blockers[0].toLowerCase()}${p.blockers.length > 1 ? ` y ${p.blockers.length - 1} más` : ''}`, warn: true };
+      return { text: `Pendiente: ${p.blockers[0]}${p.blockers.length > 1 ? ` y ${p.blockers.length - 1} más` : ''}`, warn: true };
     if (p.stage === 'cierre') return { text: 'Cerrado', warn: false };
     if (p.report_date && p.stages.indexOf(p.stage) <= p.stages.indexOf('informe')) return { text: `Informe previsto ${fdate(p.report_date, { year: false })}`, warn: false };
     if (p.end_date) return { text: `Termina ${fdate(p.end_date, { year: false })}`, warn: false };

@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from reves import __version__, api_projects, backups, files, projects
+from reves import __version__, api_projects, backups, catalog, files, projects
 from reves.config import DEFAULT_PORT, allowed_hosts, allowed_origins, default_data_dir
 from reves.vault import Vault, VaultError
 
@@ -170,7 +170,12 @@ def create_app(
     async def file_error(_request: Request, exc: files.FileError):
         return JSONResponse({"detail": exc.message}, exc.status)
 
+    @app.exception_handler(catalog.CatalogError)
+    async def catalog_error(_request: Request, exc: catalog.CatalogError):
+        return JSONResponse({"detail": exc.message}, exc.status)
+
     app.include_router(api_projects.router(session))
+    app.include_router(api_projects.catalog_router(session))
 
     # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")

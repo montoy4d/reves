@@ -164,3 +164,44 @@ def router(session) -> APIRouter:
         )
 
     return r
+
+
+class CatalogIn(BaseModel):
+    name: str | None = None
+    color: str | None = None
+    grp: str | None = None
+    required: bool | None = None
+    expires: bool | None = None
+
+
+class OrderIn(BaseModel):
+    ids: list[str]
+
+
+def catalog_router(session) -> APIRouter:
+    from reves import catalog
+
+    r = APIRouter(prefix="/api/catalog")
+
+    @r.get("")
+    def all_catalogs(v: Vault = Depends(session)):
+        return catalog.all_items(v)
+
+    @r.post("/{kind}")
+    def add(kind: str, body: CatalogIn, v: Vault = Depends(session)):
+        return catalog.create(v, kind, body.model_dump(exclude_none=True))
+
+    @r.put("/{kind}/order")
+    def order(kind: str, body: OrderIn, v: Vault = Depends(session)):
+        return {"items": catalog.reorder(v, kind, body.ids)}
+
+    @r.patch("/{kind}/{item_id}")
+    def edit(kind: str, item_id: str, body: CatalogIn, v: Vault = Depends(session)):
+        return catalog.update(v, kind, item_id, body.model_dump(exclude_none=True))
+
+    @r.delete("/{kind}/{item_id}")
+    def remove(kind: str, item_id: str, v: Vault = Depends(session)):
+        catalog.delete(v, kind, item_id)
+        return {"ok": True}
+
+    return r

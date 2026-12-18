@@ -6,6 +6,9 @@
   import ProjectView from '../pages/project/ProjectView.svelte';
   import Templates from '../pages/Templates.svelte';
   import Settings from '../pages/Settings.svelte';
+  import { loadCatalog } from '../lib/catalog.svelte.js';
+
+  $effect(() => { loadCatalog(); });
 
   let { route, onlock, status } = $props();
   const nav = [

@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -95,6 +95,38 @@ MIGRATIONS: dict[int, str] = {
     CREATE INDEX ix_rules_project ON scope_rules(project_id);
     CREATE INDEX ix_docs_project ON documents(project_id);
     CREATE INDEX ix_stage_project ON stage_events(project_id)
+    """,
+    3: """
+    CREATE TABLE catalog (
+        id        TEXT NOT NULL,
+        kind      TEXT NOT NULL,
+        name      TEXT NOT NULL,
+        color     TEXT NOT NULL DEFAULT '',
+        grp       TEXT NOT NULL DEFAULT '',
+        required  INTEGER NOT NULL DEFAULT 0,
+        expires   INTEGER NOT NULL DEFAULT 0,
+        position  INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (kind, id)
+    );
+    INSERT INTO catalog(id, kind, name, grp, required, expires, position) VALUES
+        ('nda', 'doc_type', 'NDA', 'legal', 1, 0, 1),
+        ('propuesta', 'doc_type', 'Propuesta', 'legal', 0, 0, 2),
+        ('alcance', 'doc_type', 'Alcance', 'legal', 1, 0, 3),
+        ('autorizacion', 'doc_type', 'Autorización', 'legal', 1, 1, 4),
+        ('anexo', 'doc_type', 'Anexo', 'anexo', 0, 0, 5),
+        ('otro', 'doc_type', 'Otro', 'otro', 0, 0, 6);
+    INSERT INTO catalog(id, kind, name, color, position) VALUES
+        ('web', 'asset_type', 'Web', '#6b8afd', 1),
+        ('api', 'asset_type', 'API', '#b07cf0', 2),
+        ('dominio', 'asset_type', 'Dominio', '#4fb3d9', 3),
+        ('ip', 'asset_type', 'IP', '#3fbf86', 4),
+        ('rango', 'asset_type', 'Rango', '#3fa37a', 5),
+        ('movil', 'asset_type', 'Móvil', '#e8a33d', 6),
+        ('otro', 'asset_type', 'Otro', '#a5a5ad', 7);
+    INSERT INTO catalog(id, kind, name, position) VALUES
+        ('env-prod', 'env', 'Producción', 1),
+        ('env-pruebas', 'env', 'Pruebas', 2),
+        ('env-dev', 'env', 'Desarrollo', 3)
     """,
 }
 

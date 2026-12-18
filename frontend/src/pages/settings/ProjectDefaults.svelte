@@ -1,5 +1,6 @@
 <script>
   import Icon from '../../lib/Icon.svelte';
+  import Select from '../../lib/Select.svelte';
   import { get, put } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -20,9 +21,7 @@
     </div>
     <div class="row" class:off={!s.retest_default}>
       <div class="tx"><b>Días de gracia</b><small>Tiempo que tiene el cliente para pedir el re-test, contado desde la entrega del informe.</small></div>
-      <select class="input sm" value={s.retest_days} disabled={!s.retest_default} onchange={(e) => save({ retest_days: +e.target.value })}>
-        {#each [7, 15, 30, 45, 60, 90] as d}<option value={d}>{d} días</option>{/each}
-      </select>
+      <div class="pick"><Select size="sm" value={s.retest_days} disabled={!s.retest_default} onchange={(v) => save({ retest_days: v })} options={[7, 15, 30, 45, 60, 90].map((d) => ({ value: d, label: `${d} días` }))} /></div>
     </div>
   </section>
 {/if}
@@ -38,7 +37,7 @@
   .tx { display: flex; flex-direction: column; }
   .tx b { font-size: 14px; font-weight: 600; }
   .tx small { font-size: 12.5px; color: var(--tx-3); }
-  select { width: 140px; }
+  .pick { width: 140px; flex: none; }
   .sw { position: relative; flex: none; cursor: pointer; }
   .sw input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
   .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: #2a2a31; transition: background .15s; position: relative; }

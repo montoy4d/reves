@@ -2,7 +2,9 @@
   import Icon from '../../lib/Icon.svelte';
   import Modal from '../../lib/Modal.svelte';
   import Upcoming from '../../lib/Upcoming.svelte';
-  import { DOC_KINDS, DOC_STATUS } from '../../lib/labels.js';
+  import Select from '../../lib/Select.svelte';
+  import { DOC_STATUS } from '../../lib/labels.js';
+  import { cat, docType, GROUPS } from '../../lib/catalog.svelte.js';
   import { fdate, size, ext } from '../../lib/fmt.js';
   import { get, post, api, upload, download } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
@@ -22,26 +24,28 @@
   function load() { get(`/projects/${p.id}/documents`).then((d) => (docs = d.items)).catch(() => {}); }
   $effect(load);
 
-  let shown = $derived(docs.filter((d) => filter === 'Todos' || DOC_KINDS[d.kind].group === filter));
-  let counts = $derived(Object.fromEntries(['Todos', 'Legales', 'Anexos', 'Otros'].map((g) => [g, docs.filter((d) => g === 'Todos' || DOC_KINDS[d.kind].group === g).length])));
+  const grp = (d) => GROUPS[docType(d.kind).grp] || 'Otros';
+  let shown = $derived(docs.filter((d) => filter === 'Todos' || grp(d) === filter));
+  let counts = $derived(Object.fromEntries(['Todos', 'Legales', 'Anexos', 'Otros'].map((g) => [g, docs.filter((d) => g === 'Todos' || grp(d) === g).length])));
   const signedOf = (k) => docs.some((d) => d.kind === k && ['firmado', 'aceptado'].includes(d.status));
-  let reqs = $derived([['nda', 'NDA firmado'], ['alcance', 'Alcance firmado'], ['autorizacion', 'Carta de autorización firmada']].map(([k, l]) => ({ l, ok: signedOf(k) })));
-  let auth = $derived(docs.filter((d) => d.kind === 'autorizacion' && d.status === 'firmado' && d.valid_until).sort((a, b) => b.valid_until.localeCompare(a.valid_until))[0]);
+  let reqs = $derived(cat.doc_type.filter((t) => t.required).map((t) => ({ l: t.name, ok: signedOf(t.id) })));
+  let expTypes = $derived(cat.doc_type.filter((t) => t.expires));
+  let auth = $derived(docs.filter((d) => expTypes.some((t) => t.id === d.kind) && ['firmado', 'aceptado'].includes(d.status) && d.valid_until).sort((a, b) => a.valid_until.localeCompare(b.valid_until))[0]);
+  let typeOpts = $derived(cat.doc_type.map((t) => ({ value: t.id, label: t.name, hint: t.required ? 'Obligatorio para ejecutar' : '' })));
+  const statusOpts = Object.entries(DOC_STATUS).map(([k, v]) => ({ value: k, label: v.label, color: v.color, bg: v.bg }));
   let authDays = $derived(auth ? Math.round((new Date(auth.valid_until + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000) : null);
   let authTotal = $derived(auth && auth.doc_date ? Math.max(1, Math.round((new Date(auth.valid_until) - new Date(auth.doc_date)) / 86400000)) : null);
 
   function guessKind(name) {
+    // Si el nombre del archivo contiene el nombre de un tipo, se propone ese tipo.
     const n = name.toLowerCase();
-    if (/nda|confidencial/.test(n)) return 'nda';
-    if (/propuesta|proposal/.test(n)) return 'propuesta';
-    if (/autoriza|authori/.test(n)) return 'autorizacion';
-    if (/alcance|scope/.test(n)) return 'alcance';
-    return 'anexo';
+    const hit = cat.doc_type.find((t) => t.name.length > 2 && n.includes(t.name.toLowerCase()));
+    return (hit || cat.doc_type.find((t) => t.grp === 'anexo') || cat.doc_type[0] || { id: 'anexo' }).id;
   }
   function openNew(file = null) {
     err = ''; progress = 0;
     const kind = file ? guessKind(file.name) : 'otro';
-    f = { title: file ? file.name.replace(/\.[^.]+$/, '') : '', kind, status: file ? (kind === 'anexo' ? 'adjunto' : 'firmado') : 'borrador', doc_date: '', valid_until: '' };
+    f = { title: file ? file.name.replace(/\.[^.]+$/, '') : '', kind, status: file ? (docType(kind).grp === 'legal' ? 'firmado' : 'adjunto') : 'borrador', doc_date: '', valid_until: '' };
     modal = { mode: 'new', file };
   }
   function openEdit(d) {
@@ -98,18 +102,13 @@
     {#if shown.length}
       <div class="head"><span>Documento</span><span>Tipo</span><span>Estado</span><span>Fecha</span><span></span></div>
       {#each shown as d (d.id)}
-        {@const st = DOC_STATUS[d.status]}
         <div class="r">
           <span class="doc">
             <span class="ext mono">{d.file_name ? ext(d.file_name) : '—'}</span>
             <span class="tt"><b>{d.title}</b><small class="mono" title={d.file_sha256 ? 'sha256 ' + d.file_sha256 : ''}>{d.file_name ? `${size(d.file_size)} · sha256 ${d.file_sha256.slice(0, 10)}…` : 'sin archivo'}</small></span>
           </span>
-          <span class="muted">{DOC_KINDS[d.kind].label}</span>
-          <span>
-            <select class="st" style="color:{st.color};background:{st.bg}" value={d.status} onchange={(e) => setStatus(d, e.target.value)} aria-label="Estado">
-              {#each Object.entries(DOC_STATUS) as [k, v]}<option value={k}>{v.label}</option>{/each}
-            </select>
-          </span>
+          <span class="muted">{docType(d.kind).name}</span>
+          <span><Select variant="pill" value={d.status} options={statusOpts} label="Estado" onchange={(v) => setStatus(d, v)} /></span>
           <span class="mono dt">{fdate(d.doc_date)}</span>
           <span class="ra">
             {#if d.file_id}<button class="icon-btn" onclick={() => download(`/projects/${p.id}/documents/${d.id}/file`, d.file_name)} aria-label="Descargar"><Icon name="download" size={15} /></button>{/if}
@@ -131,16 +130,17 @@
     <section class="card box">
       <div class="sec-title"><h2>Requisitos para ejecutar</h2></div>
       <ul class="reqs">{#each reqs as r}<li class:ok={r.ok}><span class="ck">{r.ok ? '✓' : ''}</span>{r.l}</li>{/each}</ul>
-      <p class="muted sm">Sin estos documentos firmados, Reves no permite pasar a Ejecución.</p>
+      {#if !reqs.length}<p class="muted sm">No hay documentos obligatorios. Puedes marcarlos en <a href="#/ajustes/catalogos">Ajustes → Catálogos</a>.</p>
+      {:else}<p class="muted sm">Sin estos documentos firmados, Reves no permite pasar a Ejecución. Se definen en <a href="#/ajustes/catalogos">Catálogos</a>.</p>{/if}
     </section>
     <section class="card box">
-      <div class="sec-title"><h2>Vigencia de la autorización</h2></div>
+      <div class="sec-title"><h2>{auth ? `Vigencia: ${docType(auth.kind).name}` : 'Vigencia'}</h2></div>
       {#if auth}
         <div class="vig"><b class="mono" class:bad={authDays < 0} class:soon={authDays >= 0 && authDays <= 3}>{Math.abs(authDays)}</b><span>{authDays < 0 ? 'días vencida' : authDays === 1 ? 'día restante' : 'días restantes'}</span></div>
         {#if authTotal}<div class="bar"><span style="width:{Math.max(0, Math.min(100, (authDays / authTotal) * 100))}%"></span></div>{/if}
         <div class="vd mono"><span>{fdate(auth.doc_date)}</span><span>{fdate(auth.valid_until)}</span></div>
       {:else}
-        <p class="muted sm">Marca la carta de autorización como firmada y agrega su fecha de vencimiento para ver su vigencia.</p>
+        <p class="muted sm">{expTypes.length ? `Cuando ${expTypes.map((t) => t.name).join(' o ')} esté firmado y tenga fecha de vencimiento, aquí verás los días que quedan.` : 'Ningún tipo de documento tiene vencimiento. Puedes activarlo en Ajustes → Catálogos.'}</p>
       {/if}
     </section>
     <Upcoming items={p.upcoming} showProject={false} empty="Sin fechas próximas." />
@@ -153,10 +153,12 @@
       {#if modal.file}<div class="fileinfo"><span class="ext mono">{ext(modal.file.name)}</span><span><b>{modal.file.name}</b><small>{size(modal.file.size)} · se cifra al guardarse</small></span></div>{/if}
       <div class="field"><label for="dtit">Título</label><input id="dtit" class="input" bind:value={f.title} required /></div>
       <div class="grid2">
-        <div class="field"><label for="dk">Tipo</label><select id="dk" class="input" bind:value={f.kind}>{#each Object.entries(DOC_KINDS) as [k, v]}<option value={k}>{v.label}</option>{/each}</select></div>
-        <div class="field"><label for="ds">Estado</label><select id="ds" class="input" bind:value={f.status}>{#each Object.entries(DOC_STATUS) as [k, v]}<option value={k}>{v.label}</option>{/each}</select></div>
+        <div class="field"><label for="dk">Tipo</label><Select id="dk" bind:value={f.kind} options={typeOpts}>
+          {#snippet footer(close)}<a class="manage" href="#/ajustes/catalogos" onclick={() => { close(); modal = null; }}><Icon name="gear" size={13} />Administrar tipos de documento</a>{/snippet}
+        </Select></div>
+        <div class="field"><label for="ds">Estado</label><Select id="ds" bind:value={f.status} options={statusOpts} /></div>
         <div class="field"><label for="dd">Fecha del documento</label><input id="dd" class="input" type="date" bind:value={f.doc_date} /></div>
-        {#if f.kind === 'autorizacion'}<div class="field"><label for="dv">Vence el</label><input id="dv" class="input" type="date" bind:value={f.valid_until} /></div>{/if}
+        {#if docType(f.kind).expires}<div class="field"><label for="dv">Vence el</label><input id="dv" class="input" type="date" bind:value={f.valid_until} /></div>{/if}
       </div>
       {#if busy && modal.file}<div class="prog"><span style="width:{progress * 100}%"></span></div>{/if}
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
@@ -178,7 +180,7 @@
   .main { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; transition: border-color .15s; }
   .main.drag { border-color: var(--red); }
   .acts { display: flex; gap: 10px; flex-wrap: wrap; }
-  .head, .r { display: grid; grid-template-columns: minmax(0, 1fr) 110px 120px 92px 108px; gap: 12px; align-items: center; }
+  .head, .r { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px 92px 108px; gap: 12px; align-items: center; }
   .head { padding: 4px 4px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .r { padding: 10px 4px; border-top: 1px dashed #24242a; font-size: 13.5px; }
   .doc { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -187,8 +189,8 @@
   .tt { min-width: 0; display: flex; flex-direction: column; }
   .tt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tt small { font-size: 11px; color: var(--tx-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st { appearance: none; border: 0; font: inherit; font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
-  .st option { background: #18181d; color: var(--tx); }
+  .manage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--tx-3); }
+  .manage:hover { background: #222229; color: #fff; }
   .dt { font-size: 12.5px; color: var(--tx-3); }
   .ra { display: flex; justify-content: flex-end; gap: 2px; }
   .none { margin: 4px 0; color: var(--tx-4); font-size: 13px; }
