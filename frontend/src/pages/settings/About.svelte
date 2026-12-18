@@ -21,7 +21,7 @@
     {#each rows as [k, v]}<div><dt>{k}</dt><dd class="mono">{v}</dd></div>{/each}
   </dl>
   <div class="ft">
-    <span>Creado por Adrián Montoya · Montoy4d</span>
+    <span>Creado por <b class="au">Adrián Montoya</b></span>
     <Signature small />
   </div>
 </section>
@@ -36,5 +36,6 @@
   dl div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px dashed #26262c; }
   dt { font-family: var(--mono); font-size: 13px; color: var(--tx-4); }
   dd { margin: 0; font-size: 13px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+  .au { color: var(--tx); font-weight: 600; }
   .ft { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--tx-3); }
 </style>

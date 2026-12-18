@@ -90,5 +90,5 @@ Código bajo [licencia MIT](LICENSE). El nombre "Reves" y su logotipo son marca 
 ---
 
 <div align="center">
-<sub>Creado por <b>Adrián Montoya</b> · <a href="https://montoy4d.com">Montoy4d</a></sub>
+<sub>Creado por <b>Adrián Montoya</b></sub>
 </div>
