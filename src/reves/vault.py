@@ -343,6 +343,25 @@ class Vault:
             db.audit(con, "recovery_regenerated")
             return code
 
+    def security_summary(self) -> dict:
+        """Fechas de los últimos cambios de seguridad, desde el registro de eventos."""
+        with self._lock:
+            con = self.require_open()
+
+            def last(*kinds: str) -> str | None:
+                marks = ",".join("?" * len(kinds))
+                row = con.execute(
+                    f"SELECT max(ts) FROM audit_events WHERE kind IN ({marks})",  # noqa: S608
+                    kinds,
+                ).fetchone()
+                return row[0] if row else None
+
+            return {
+                "password": last("vault_created", "password_changed", "recovered"),
+                "pin": last("vault_created", "pin_changed"),
+                "recovery": last("vault_created", "recovery_regenerated"),
+            }
+
     def get_settings(self) -> dict:
         with self._lock:
             self.require_open()

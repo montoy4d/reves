@@ -94,3 +94,13 @@ select.input { appearance: none; cursor: pointer; padding-right: 36px;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Autocompletado de Chrome sin el fondo azul */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--bg) inset;
+  -webkit-text-fill-color: var(--tx);
+  caret-color: var(--tx);
+  transition: background-color 9999s;
+}

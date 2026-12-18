@@ -181,3 +181,11 @@ def test_new_browser_needs_password(client, vault):
         client.post("/api/vault/unlock", json={"password": "otra-contraseña-x"}).status_code == 401
     )
     assert client.get("/api/settings").status_code == 401
+
+
+def test_security_summary(client):
+    create(client)
+    first = client.get("/api/security/summary").json()
+    assert first["password"] and first["pin"] and first["recovery"]
+    client.post("/api/security/pin", json={"password": PASSWORD, "pin": "739204"})
+    assert client.get("/api/security/summary").json()["pin"] >= first["pin"]

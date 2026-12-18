@@ -222,6 +222,10 @@ def create_app(
     def put_settings(body: SettingsIn, v: Vault = Depends(session)):
         return v.update_settings(body.model_dump())
 
+    @app.get("/api/security/summary")
+    def security_summary(v: Vault = Depends(session)):
+        return v.security_summary()
+
     @app.post("/api/security/password")
     def change_password(body: ChangePasswordIn, v: Vault = Depends(session)):
         v.change_password(body.current, body.new)

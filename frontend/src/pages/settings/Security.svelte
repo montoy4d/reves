@@ -1,116 +1,218 @@
 <script>
-  import Section from './Section.svelte';
+  import { slide } from 'svelte/transition';
   import PasswordInput from '../../lib/PasswordInput.svelte';
   import PinInput from '../../lib/PinInput.svelte';
   import Strength from '../../lib/Strength.svelte';
   import RecoveryKey from '../../lib/RecoveryKey.svelte';
   import Icon from '../../lib/Icon.svelte';
   import { strength } from '../../lib/strength.js';
+  import { ago } from '../../lib/time.js';
   import { get, put, post } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
   let s = $state({ idle_minutes: 30, master_hours: 12 });
-  $effect(() => { get('/settings').then((v) => (s = v)).catch(() => {}); });
+  let sum = $state({});
+  let open = $state(null);
+
+  function load() {
+    get('/settings').then((v) => (s = v)).catch(() => {});
+    get('/security/summary').then((v) => (sum = v)).catch(() => {});
+  }
+  $effect(load);
+
+  function toggle(id) {
+    open = open === id ? null : id;
+    reset();
+  }
+  function reset() {
+    cur = npw = npw2 = pwErr = '';
+    pinPw = pin = pinErr = '';
+    recPw = recErr = '';
+  }
 
   async function saveLock() {
     try {
       s = await put('/settings', { idle_minutes: +s.idle_minutes, master_hours: +s.master_hours });
-      toast('Bloqueo automático actualizado.');
+      toast('Bloqueo automático guardado.');
     } catch (e) { toast(e.message, 'err'); }
   }
 
   let cur = $state(''), npw = $state(''), npw2 = $state(''), pwErr = $state(''), pwBusy = $state(false);
   let pwOk = $derived(cur && npw.length >= 12 && strength(npw).score >= 2 && npw === npw2);
-  async function changePw() {
+  async function changePw(e) {
+    e.preventDefault();
     pwBusy = true; pwErr = '';
     try {
       await post('/security/password', { current: cur, new: npw });
-      cur = npw = npw2 = '';
+      open = null; reset(); load();
       toast('Contraseña maestra actualizada.');
-    } catch (e) { pwErr = e.message; } finally { pwBusy = false; }
+    } catch (ex) { pwErr = ex.message; } finally { pwBusy = false; }
   }
 
   let pinPw = $state(''), pin = $state(''), pinErr = $state(''), pinBusy = $state(false);
-  async function changePin() {
+  async function changePin(e) {
+    e.preventDefault();
     pinBusy = true; pinErr = '';
     try {
       await post('/security/pin', { password: pinPw, pin });
-      pinPw = ''; pin = '';
+      open = null; reset(); load();
       toast('PIN actualizado.');
-    } catch (e) { pinErr = e.message; } finally { pinBusy = false; }
+    } catch (ex) { pinErr = ex.message; } finally { pinBusy = false; }
   }
 
   let recPw = $state(''), recErr = $state(''), recBusy = $state(false), newCode = $state(''), recOk = $state(false);
-  async function newRecovery() {
+  async function newRecovery(e) {
+    e.preventDefault();
     recBusy = true; recErr = '';
     try {
       newCode = (await post('/security/recovery-key', { password: recPw })).recovery_code;
       recPw = '';
-    } catch (e) { recErr = e.message; } finally { recBusy = false; }
+      load();
+    } catch (ex) { recErr = ex.message; } finally { recBusy = false; }
   }
-  function doneRecovery() { newCode = ''; recOk = false; toast('Nueva clave de recuperación guardada.'); }
+  function doneRecovery() { newCode = ''; recOk = false; open = null; toast('Nueva clave de recuperación lista.'); }
+
+  let rows = $derived([
+    { id: 'lock', icon: 'clock', title: 'Bloqueo automático', text: `PIN a los ${s.idle_minutes} min sin actividad · contraseña cada ${s.master_hours} h`, meta: null, action: 'Ajustar' },
+    { id: 'password', icon: 'lock', title: 'Contraseña maestra', text: 'Protege la llave que cifra toda tu bóveda', meta: sum.password, action: 'Cambiar' },
+    { id: 'pin', icon: 'pin', title: 'PIN de desbloqueo', text: '6 dígitos · 5 intentos antes de pedir la contraseña', meta: sum.pin, action: 'Cambiar' },
+    { id: 'recovery', icon: 'key', title: 'Clave de recuperación', text: 'Tu acceso si olvidas la contraseña maestra', meta: sum.recovery, action: 'Generar nueva' },
+  ]);
 </script>
 
-<div class="grid">
-  <Section icon="clock" title="Bloqueo automático" text="Tras la inactividad se pide el PIN; al cumplirse el límite, la contraseña maestra.">
-    <div class="field"><label for="idle">Bloquear tras inactividad</label>
-      <select id="idle" class="input" bind:value={s.idle_minutes}>
-        {#each [5, 10, 15, 30, 60, 120] as m}<option value={m}>{m} minutos</option>{/each}
-      </select></div>
-    <div class="field"><label for="mh">Pedir contraseña maestra cada</label>
-      <select id="mh" class="input" bind:value={s.master_hours}>
-        {#each [4, 8, 12, 24] as h}<option value={h}>{h} horas</option>{/each}
-      </select></div>
-    <ol class="flow" aria-label="Cómo se bloquea Reves">
-      <li><span class="dot ok"></span><b>Abierto</b><small>mientras trabajas</small></li>
-      <li><span class="dot pin"></span><b>{s.idle_minutes} min</b><small>sin actividad: PIN</small></li>
-      <li><span class="dot pw"></span><b>{s.master_hours} h</b><small>pide contraseña</small></li>
-    </ol>
-    {#snippet foot()}<button class="btn sm" onclick={saveLock}>Guardar</button>{/snippet}
-  </Section>
+<section class="card hero">
+  <div class="shield"><Icon name="shield" size={24} stroke="#e0343f" /></div>
+  <div class="ht">
+    <h2>Tu bóveda está protegida</h2>
+    <p>Todo se cifra en este equipo. La llave solo existe en memoria mientras Reves está abierto.</p>
+  </div>
+  <div class="chips">
+    <span><i class="g"></i>AES-256 · Argon2id</span>
+    <span><i class="y"></i>PIN a los {s.idle_minutes} min</span>
+    <span><i class="r"></i>Contraseña cada {s.master_hours} h</span>
+  </div>
+</section>
 
-  <Section icon="lock" title="Contraseña maestra" text="Cambiarla no recifra tus datos: solo protege la llave con la nueva contraseña.">
-    <PasswordInput id="cur" label="Contraseña actual" bind:value={cur} />
-    <PasswordInput id="npw" label="Contraseña nueva" bind:value={npw} autocomplete="new-password" />
-    <Strength password={npw} />
-    <PasswordInput id="npw2" label="Repite la contraseña nueva" bind:value={npw2} autocomplete="new-password" />
-    {#if pwErr}<div class="error"><Icon name="alert" size={15} />{pwErr}</div>{/if}
-    {#snippet foot()}<button class="btn sm" disabled={!pwOk || pwBusy} onclick={changePw}>{pwBusy ? 'Guardando…' : 'Cambiar contraseña'}</button>{/snippet}
-  </Section>
+<section class="card list">
+  {#each rows as r (r.id)}
+    <div class="item" class:open={open === r.id}>
+      <button class="row" onclick={() => toggle(r.id)} aria-expanded={open === r.id}>
+        <span class="ic"><Icon name={r.icon} size={16} stroke={open === r.id ? '#e0343f' : 'currentColor'} /></span>
+        <span class="tx"><b>{r.title}</b><small>{r.text}</small></span>
+        {#if r.meta}<span class="meta mono">{ago(r.meta)}</span>{/if}
+        <span class="act">{open === r.id ? 'Cerrar' : r.action}<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg></span>
+      </button>
 
-  <Section icon="pin" title="PIN de desbloqueo" text="Sirve solo mientras Reves está abierto. Tras 5 intentos fallidos se pide la contraseña.">
-    <PasswordInput id="pinpw" label="Contraseña maestra" bind:value={pinPw} />
-    <div class="field"><span class="lb">PIN nuevo</span><PinInput bind:value={pin} label="PIN nuevo" /></div>
-    {#if pinErr}<div class="error"><Icon name="alert" size={15} />{pinErr}</div>{/if}
-    {#snippet foot()}<button class="btn sm" disabled={!pinPw || pin.length !== 6 || pinBusy} onclick={changePin}>{pinBusy ? 'Guardando…' : 'Cambiar PIN'}</button>{/snippet}
-  </Section>
-
-  <Section icon="key" title="Clave de recuperación" text="Genera una clave nueva si perdiste la anterior. La anterior deja de funcionar.">
-    {#if newCode}
-      <RecoveryKey code={newCode} bind:confirmed={recOk} />
-    {:else}
-      <PasswordInput id="recpw" label="Contraseña maestra" bind:value={recPw} />
-      <ul class="tips">
-        <li><Icon name="check" size={14} stroke="#3fb950" />Funciona aunque olvides la contraseña maestra</li>
-        <li><Icon name="check" size={14} stroke="#3fb950" />Guárdala fuera de este equipo</li>
-        <li><Icon name="info" size={14} />La clave nueva se muestra una sola vez</li>
-      </ul>
-      {#if recErr}<div class="error"><Icon name="alert" size={15} />{recErr}</div>{/if}
-    {/if}
-    {#snippet foot()}
-      {#if newCode}<button class="btn sm" disabled={!recOk} onclick={doneRecovery}>Listo</button>
-      {:else}<button class="btn sm" disabled={!recPw || recBusy} onclick={newRecovery}>{recBusy ? 'Generando…' : 'Generar clave nueva'}</button>{/if}
-    {/snippet}
-  </Section>
-</div>
+      {#if open === r.id}
+        <div class="panel" transition:slide={{ duration: 180 }}>
+          {#if r.id === 'lock'}
+            <div class="two">
+              <div class="field"><label for="idle">Pedir PIN tras inactividad</label>
+                <select id="idle" class="input" bind:value={s.idle_minutes} onchange={saveLock}>
+                  {#each [5, 10, 15, 30, 60, 120] as m}<option value={m}>{m} minutos</option>{/each}
+                </select></div>
+              <div class="field"><label for="mh">Pedir contraseña maestra cada</label>
+                <select id="mh" class="input" bind:value={s.master_hours} onchange={saveLock}>
+                  {#each [4, 8, 12, 24] as h}<option value={h}>{h} horas</option>{/each}
+                </select></div>
+            </div>
+            <ol class="flow" aria-label="Cómo se bloquea Reves">
+              <li><span class="dot ok"></span><b>Abierto</b><small>mientras trabajas</small></li>
+              <li><span class="dot pin"></span><b>{s.idle_minutes} min</b><small>sin actividad: PIN</small></li>
+              <li><span class="dot pw"></span><b>{s.master_hours} h</b><small>pide contraseña</small></li>
+            </ol>
+            <p class="hint"><Icon name="check" size={14} stroke="#3fb950" />Los cambios se guardan al elegir.</p>
+          {:else if r.id === 'password'}
+            <form onsubmit={changePw}>
+              <PasswordInput id="cur" label="Contraseña actual" bind:value={cur} autocomplete="current-password" autofocus />
+              <div class="two">
+                <PasswordInput id="npw" label="Contraseña nueva" bind:value={npw} autocomplete="new-password" />
+                <PasswordInput id="npw2" label="Repite la contraseña nueva" bind:value={npw2} autocomplete="new-password" />
+              </div>
+              <Strength password={npw} />
+              {#if npw2 && npw !== npw2}<p class="bad">Las contraseñas no coinciden.</p>{/if}
+              {#if pwErr}<div class="error"><Icon name="alert" size={15} />{pwErr}</div>{/if}
+              <div class="btns">
+                <button type="button" class="btn ghost sm" onclick={() => toggle(null)}>Cancelar</button>
+                <button class="btn sm" disabled={!pwOk || pwBusy}>{pwBusy ? 'Guardando…' : 'Cambiar contraseña'}</button>
+              </div>
+            </form>
+          {:else if r.id === 'pin'}
+            <form onsubmit={changePin}>
+              <div class="two">
+                <PasswordInput id="pinpw" label="Contraseña maestra" bind:value={pinPw} autocomplete="current-password" autofocus />
+                <div class="field"><span class="lb">PIN nuevo</span><PinInput bind:value={pin} label="PIN nuevo" /></div>
+              </div>
+              {#if pinErr}<div class="error"><Icon name="alert" size={15} />{pinErr}</div>{/if}
+              <div class="btns">
+                <button type="button" class="btn ghost sm" onclick={() => toggle(null)}>Cancelar</button>
+                <button class="btn sm" disabled={!pinPw || pin.length !== 6 || pinBusy}>{pinBusy ? 'Guardando…' : 'Cambiar PIN'}</button>
+              </div>
+            </form>
+          {:else}
+            {#if newCode}
+              <RecoveryKey code={newCode} bind:confirmed={recOk} />
+              <div class="btns"><button class="btn sm" disabled={!recOk} onclick={doneRecovery}>Listo</button></div>
+            {:else}
+              <form onsubmit={newRecovery}>
+                <div class="warn"><Icon name="alert" size={15} stroke="#d9731f" />Al generar una clave nueva, la anterior deja de funcionar. La nueva se muestra una sola vez.</div>
+                <PasswordInput id="recpw" label="Contraseña maestra" bind:value={recPw} autocomplete="current-password" autofocus />
+                {#if recErr}<div class="error"><Icon name="alert" size={15} />{recErr}</div>{/if}
+                <div class="btns">
+                  <button type="button" class="btn ghost sm" onclick={() => toggle(null)}>Cancelar</button>
+                  <button class="btn sm" disabled={!recPw || recBusy}>{recBusy ? 'Generando…' : 'Generar clave nueva'}</button>
+                </div>
+              </form>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+    </div>
+  {/each}
+</section>
 
 <style>
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; padding: 24px 26px; }
+  .hero::before { content: ''; position: absolute; right: -60px; top: -120px; width: 380px; height: 260px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(224, 52, 63, .12), transparent); }
+  .shield { grid-row: span 2; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px; background: #1a1215; border: 1px solid #3a2a2d; }
+  .ht h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .ht p { margin: 4px 0 0; font-size: 13.5px; color: var(--tx-3); }
+  .chips { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chips span { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 999px; background: #0f0f13; border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px; color: #c9c9cf; }
+  .chips i { width: 7px; height: 7px; border-radius: 50%; }
+  .chips .g { background: #3fb950; } .chips .y { background: #c49a2c; } .chips .r { background: #e0343f; }
+
+  .list { padding: 6px; display: flex; flex-direction: column; }
+  .item { border-radius: 11px; transition: background .15s; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item.open { background: #17171c; border-top-color: transparent; }
+  .item.open + .item { border-top-color: transparent; }
+  .row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px 16px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--tx-2); border-radius: 11px; }
+  .row:hover .act { color: #fff; border-color: #3a3a42; }
+  .ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #101014; border: 1px solid var(--line); }
+  .open .ic { background: #1a1215; border-color: #3a2a2d; }
+  .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tx b { font-size: 14.5px; font-weight: 600; color: var(--tx); }
+  .tx small { font-size: 12.5px; color: var(--tx-3); }
+  .meta { font-size: 11.5px; color: var(--tx-4); white-space: nowrap; }
+  .act { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line-2);
+    font-size: 13px; font-weight: 600; color: #c9c9cf; white-space: nowrap; transition: all .15s; }
+  .chev { transition: transform .2s; }
+  .open .chev { transform: rotate(180deg); }
+  .open .act { border-color: #3a2a2d; color: #fff; }
+
+  .panel { padding: 4px 16px 20px 66px; display: flex; flex-direction: column; gap: 16px; }
+  form { display: flex; flex-direction: column; gap: 16px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .btns { display: flex; justify-content: flex-end; gap: 10px; }
   .lb { font-size: 13px; font-weight: 600; color: #c9c9cf; }
-  .tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13px; color: #c9c9cf; }
-  .tips li { display: flex; align-items: center; gap: 10px; }
-  .tips li:last-child { color: var(--tx-4); }
-  .flow { list-style: none; margin: 4px 0 0; padding: 16px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative;
+  .bad { margin: -6px 0 0; font-size: 12.5px; color: #ff8a91; }
+  .hint { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--tx-4); }
+  .warn { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #f0b98a;
+    background: rgba(217, 115, 31, .07); border: 1px solid rgba(217, 115, 31, .28); }
+  .flow { list-style: none; margin: 0; padding: 16px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative;
     background: #0f0f13; border: 1px solid var(--line); border-radius: 12px; }
   .flow::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 22px; height: 1px;
     background: linear-gradient(90deg, #3fb950, #c49a2c, #e0343f); opacity: .45; }
@@ -119,5 +221,5 @@
   .dot.ok { background: #3fb950; } .dot.pin { background: #c49a2c; } .dot.pw { background: #e0343f; }
   .flow b { font-family: var(--mono); font-size: 13px; }
   .flow small { font-size: 11.5px; color: var(--tx-4); }
-  @media (max-width: 1180px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } .panel { padding-left: 16px; } .meta { display: none; } }
 </style>
