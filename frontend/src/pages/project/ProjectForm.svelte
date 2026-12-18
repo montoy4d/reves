@@ -22,6 +22,14 @@
   let err = $state('');
   let busy = $state(false);
   let isClient = $derived(kind === 'cliente');
+  // Ejemplos distintos según el tipo de proyecto.
+  const EX = {
+    cliente: { name: 'Plataforma de reservas', notes: 'Contexto del cliente, objetivos o acuerdos de la reunión' },
+    laboratorio: { name: 'HTB · máquina Linux', notes: 'Técnicas que quieres practicar o lo que aprendiste' },
+    ctf: { name: 'picoCTF 2026 · categoría web', notes: 'Equipo, reglas del evento o retos pendientes' },
+    propio: { name: 'Mi homelab', notes: 'Qué quieres probar en tus propios sistemas' },
+  };
+  let ex = $derived(EX[kind] || EX.cliente);
 
   $effect(() => {
     if (!editing) get('/settings').then((s) => { f.retest_enabled = !!s.retest_default; f.retest_days = s.retest_days; }).catch(() => {});
@@ -60,7 +68,7 @@
       <div class="body">
       <div class="grid2">
         <div class="field"><label for="pn">Nombre del proyecto</label>
-          <input id="pn" class="input" bind:value={f.name} placeholder={isClient ? 'Plataforma de reservas' : 'HTB · máquina Linux'} required /></div>
+          <input id="pn" class="input" bind:value={f.name} placeholder={ex.name} required /></div>
         <div class="field"><label for="pc">Código <span class="opt">opcional</span></label>
           <input id="pc" class="input mono" bind:value={f.code} placeholder="Se genera solo" /></div>
       </div>
@@ -95,7 +103,7 @@
         </div>
       {/if}
       <div class="field"><label for="de">Notas <span class="opt">opcional</span></label>
-        <textarea id="de" class="input" bind:value={f.description} placeholder="Contexto, objetivos o lo que quieras recordar"></textarea></div>
+        <textarea id="de" class="input" bind:value={f.description} placeholder={ex.notes}></textarea></div>
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
       </div>
       <div class="btns">

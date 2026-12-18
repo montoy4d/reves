@@ -28,7 +28,7 @@ body {
 }
 a { color: var(--red); text-decoration: none; }
 a:hover { color: var(--red-2); }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: rgba(224, 52, 63, 0.35); }
 
 .mono { font-family: var(--mono); }
