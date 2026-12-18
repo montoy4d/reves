@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from reves import __version__, backups
+from reves import __version__, api_projects, backups, files, projects
 from reves.config import DEFAULT_PORT, allowed_hosts, allowed_origins, default_data_dir
 from reves.vault import Vault, VaultError
 
@@ -79,6 +79,8 @@ class SettingsIn(BaseModel):
     idle_minutes: int | None = None
     master_hours: int | None = None
     backups_keep: int | None = None
+    retest_default: int | None = None
+    retest_days: int | None = None
 
 
 def create_app(
@@ -159,6 +161,16 @@ def create_app(
         vault.require_open()
         vault.touch()
         return vault
+
+    @app.exception_handler(projects.ProjectError)
+    async def project_error(_request: Request, exc: projects.ProjectError):
+        return JSONResponse({"detail": exc.message}, exc.status)
+
+    @app.exception_handler(files.FileError)
+    async def file_error(_request: Request, exc: files.FileError):
+        return JSONResponse({"detail": exc.message}, exc.status)
+
+    app.include_router(api_projects.router(session))
 
     # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")

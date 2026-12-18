@@ -152,9 +152,11 @@ settings · audit_events · portal_links (fase posterior)
 
 | Tabla | Campos principales |
 |---|---|
-| `projects` | nombre, tipo (cliente · laboratorio · CTF · sitio propio), cliente, servicio, etapa, fechas de inicio y fin, color, archivado |
+| `projects` | nombre, código, tipo (cliente · laboratorio · CTF · sitio propio), servicio, etapa, empresa y contacto, contacto de emergencia, fechas de inicio, fin y entrega del informe, re-test opcional con sus días de gracia, notas, archivado |
+| `stage_events` | proyecto, etapa y fecha en que se entró a ella |
+| `scope_rules` | proyecto, condiciones de la prueba y lo que no está permitido |
 | `scope_items` | proyecto, tipo (dominio · URL · IP · rango · API · otro), valor, dentro o fuera del alcance, notas |
-| `documents` | proyecto, tipo (NDA · propuesta · alcance · carta de autorización · anexo · otro), título, archivo, versión, estado (borrador · enviado · firmado), fecha de firma, vigencia |
+| `documents` | proyecto, tipo (NDA · propuesta · alcance · carta de autorización · anexo · otro), título, archivo opcional, estado (borrador · enviado · firmado · aceptado · adjunto), fecha, vigencia |
 | `log_entries` | proyecto, fecha y hora, IP de origen, objetivo, actividad, herramienta, resultado |
 | `notes` | proyecto, título, contenido markdown, etiquetas, fijada |
 | `tool_sections` | proyecto, nombre de la herramienta, color, orden |
@@ -164,7 +166,7 @@ settings · audit_events · portal_links (fase posterior)
 | `finding_evidence` | relación entre hallazgos y evidencias |
 | `templates` | nombre, tipo (informe · propuesta · otro), archivo .docx del usuario, variables detectadas |
 | `reports` | proyecto, plantilla o exportación simple, archivo generado, fecha |
-| `files` | id, nombre original, tipo MIME, tamaño, sha256, ruta del blob |
+| `files` | id, nombre original, tipo MIME, tamaño y sha256 (el blob vive en `blobs/` con el id como nombre) |
 | `settings` | PIN, tiempos de bloqueo, idioma, respaldos, preferencias |
 | `audit_events` | eventos de la aplicación: desbloqueos, intentos fallidos, exportaciones, respaldos |
 

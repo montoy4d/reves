@@ -78,7 +78,7 @@ La interfaz vive en `frontend/` (Svelte). Para recompilarla: `cd frontend && npm
 
 - [x] Base del proyecto
 - [x] Contraseña maestra, PIN, clave de recuperación, cifrado y respaldos
-- [ ] Proyectos, alcance y documentos
+- [x] Proyectos, alcance y documentos (con archivos cifrados)
 - [ ] Bitácora y notas
 - [ ] Hallazgos y evidencias
 - [ ] Herramientas, informes y portal del cliente

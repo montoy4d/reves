@@ -100,6 +100,15 @@ def create_auto(vault: "Vault") -> Path:
     return path
 
 
+def create_named(vault: "Vault", label: str) -> Path:
+    """Copia que no entra en la rotación automática (por ejemplo, antes de migrar)."""
+    d = backups_dir(vault)
+    storage.ensure_private_dir(d)
+    path = d / f"{label}-{datetime.now():%Y%m%d-%H%M%S}.reves"
+    storage.write_private(path, build(vault))
+    return path
+
+
 def auto_backup_if_due(vault: "Vault") -> None:
     """Primera apertura de cada día: guarda una copia automática."""
     today = f"{datetime.now():%Y%m%d}"

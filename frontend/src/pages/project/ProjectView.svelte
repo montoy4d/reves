@@ -1,0 +1,128 @@
+<script>
+  import Icon from '../../lib/Icon.svelte';
+  import ProjectForm from './ProjectForm.svelte';
+  import Summary from './Summary.svelte';
+  import Scope from './Scope.svelte';
+  import Documents from './Documents.svelte';
+  import Modal from '../../lib/Modal.svelte';
+  import { KINDS, tagStyle } from '../../lib/labels.js';
+  import { get, api } from '../../lib/api.js';
+  import { toast } from '../../lib/toast.svelte.js';
+
+  let { id, tab = 'resumen' } = $props();
+  let p = $state(null);
+  let missing = $state(false);
+  let editing = $state(false);
+  let menu = $state(false);
+  let confirmDel = $state(false);
+  let delText = $state('');
+
+  function load() {
+    get(`/projects/${id}`).then((d) => { p = d; missing = false; }).catch((e) => { if (e.status === 404) missing = true; });
+  }
+  $effect(() => { id; load(); });
+
+  let tabs = $derived(p ? [
+    { id: 'resumen', label: 'Resumen' },
+    { id: 'alcance', label: 'Alcance' },
+    ...(p.kind === 'cliente' ? [{ id: 'documentos', label: 'Documentos' }] : []),
+    { id: 'bitacora', label: 'Bitácora', soon: true },
+    { id: 'notas', label: 'Notas', soon: true },
+    { id: 'herramientas', label: 'Herramientas', soon: true },
+    { id: 'hallazgos', label: 'Hallazgos', soon: true },
+    { id: 'evidencias', label: 'Evidencias', soon: true },
+    { id: 'informe', label: 'Informe', soon: true },
+  ] : []);
+
+  async function archive() {
+    menu = false;
+    p = await api('PATCH', `/projects/${id}`, { archived: !p.archived });
+    toast(p.archived ? 'Proyecto archivado.' : 'Proyecto restaurado.');
+  }
+  async function remove() {
+    await api('DELETE', `/projects/${id}`);
+    toast('Proyecto eliminado.');
+    location.hash = '#/proyectos';
+  }
+</script>
+
+{#if missing}
+  <section class="card gone"><p>Este proyecto no existe o fue eliminado.</p><a class="btn ghost sm" href="#/proyectos">Volver a proyectos</a></section>
+{:else if p}
+  <header class="ph">
+    <div class="crumb"><a href="#/proyectos">Proyectos</a><span>/</span>{p.name}</div>
+    <div class="row">
+      <div class="title">
+        <div class="t1"><h1>{p.name}</h1><span class="tag" style={tagStyle(KINDS[p.kind].color)}>{KINDS[p.kind].label}</span>
+          {#if p.service}<span class="svc">{p.service}</span>{/if}
+          {#if p.archived}<span class="tag arch">Archivado</span>{/if}</div>
+        <p class="mono">{[p.code, ...p.targets].join(' · ')}</p>
+      </div>
+      <div class="acts">
+        <button class="btn ghost sm" onclick={() => (editing = true)}><Icon name="edit" size={15} />Editar</button>
+        <div class="menu-wrap">
+          <button class="btn ghost sm sq" onclick={() => (menu = !menu)} aria-label="Más acciones"><Icon name="more" size={16} /></button>
+          {#if menu}
+            <div class="menu card" role="menu">
+              <button onclick={archive}><Icon name="archivebox" size={15} />{p.archived ? 'Restaurar' : 'Archivar'}</button>
+              <button class="danger" onclick={() => { menu = false; confirmDel = true; }}><Icon name="trash" size={15} />Eliminar proyecto</button>
+            </div>
+          {/if}
+        </div>
+      </div>
+    </div>
+    <nav class="tabs">
+      {#each tabs as t}
+        {#if t.soon}<span class="tb soon" title="Llega en una próxima etapa">{t.label}</span>
+        {:else}<a class="tb" class:on={tab === t.id} href="#/proyectos/{id}/{t.id}">{t.label}</a>{/if}
+      {/each}
+    </nav>
+  </header>
+
+  {#if tab === 'alcance'}<Scope project={p} onchange={load} />
+  {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
+  {:else}<Summary project={p} onchange={(np) => (np ? (p = { ...p, ...np }) : load())} />{/if}
+{/if}
+
+{#if editing}<ProjectForm project={p} onclose={() => (editing = false)} onsaved={(np) => { editing = false; p = { ...p, ...np }; load(); toast('Proyecto actualizado.'); }} />{/if}
+{#if confirmDel}
+  <Modal title="Eliminar proyecto" onclose={() => { confirmDel = false; delText = ''; }} width={480}>
+    <p class="warnp">Se eliminarán para siempre el alcance, los documentos y sus archivos cifrados. Esta acción no se puede deshacer.</p>
+    <div class="field"><label for="dt">Escribe <b>{p.name}</b> para confirmar</label><input id="dt" class="input" bind:value={delText} autocomplete="off" /></div>
+    <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = false)}>Cancelar</button>
+      <button class="btn sm" disabled={delText.trim() !== p.name} onclick={remove}><Icon name="trash" size={15} />Eliminar</button></div>
+  </Modal>
+{/if}
+
+<svelte:window onclick={(e) => { if (menu && !e.target.closest('.menu-wrap')) menu = false; }} />
+
+<style>
+  .ph { display: flex; flex-direction: column; gap: 14px; }
+  .crumb { display: flex; gap: 8px; font-size: 13px; color: var(--tx-3); }
+  .crumb a { color: var(--tx-3); } .crumb a:hover { color: #fff; }
+  .crumb span { color: var(--tx-4); }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .title { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .t1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.6px; }
+  .svc { font-size: 13px; color: var(--tx-3); }
+  .tag.arch { color: #a5a5ad; background: #1d1d22; border: 1px solid #2c2c33; }
+  .title p { margin: 0; font-size: 12.5px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acts { display: flex; gap: 10px; }
+  .sq { width: 38px; padding: 0; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 210px; padding: 6px; display: flex; flex-direction: column; border-color: #2a2a31; box-shadow: 0 20px 50px -20px rgba(0,0,0,.9); }
+  .menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
+  .menu button:hover { background: #1c1c22; color: #fff; }
+  .menu .danger:hover { color: #ff6b74; }
+  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(20, 20, 24, .7); border: 1px solid var(--line); overflow-x: auto; align-self: flex-start; max-width: 100%; }
+  .tb { padding: 8px 14px; border-radius: 8px; font-size: 13.5px; color: var(--tx-3); white-space: nowrap; transition: background .15s, color .15s; }
+  .tb:hover { color: #fff; background: #18181d; }
+  .tb.on { color: #fff; font-weight: 600; background: #24242b; box-shadow: inset 0 0 0 1px #34343c; }
+  .tb.soon { color: #46464e; cursor: default; }
+  .tb.soon:hover { background: none; }
+  .gone { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .gone p { margin: 0; color: var(--tx-3); }
+  .warnp { margin: -6px 0 0; color: #f0b98a; font-size: 13.5px; }
+  .btns { display: flex; justify-content: flex-end; gap: 10px; }
+</style>

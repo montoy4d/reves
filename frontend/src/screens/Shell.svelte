@@ -3,6 +3,7 @@
   import Signature from '../lib/Signature.svelte';
   import Icon from '../lib/Icon.svelte';
   import Projects from '../pages/Projects.svelte';
+  import ProjectView from '../pages/project/ProjectView.svelte';
   import Templates from '../pages/Templates.svelte';
   import Settings from '../pages/Settings.svelte';
 
@@ -33,6 +34,7 @@
   <main>
     {#if section === 'plantillas'}<Templates />
     {:else if section === 'ajustes'}<Settings tab={route[1] || 'seguridad'} {status} />
+    {:else if route[1]}{#key route[1]}<ProjectView id={route[1]} tab={route[2] || 'resumen'} />{/key}
     {:else}<Projects />{/if}
   </main>
 </div>

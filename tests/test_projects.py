@@ -1,0 +1,197 @@
+import os
+from datetime import date, timedelta
+
+from reves import files
+
+from .conftest import create
+
+
+def new_project(client, **kw):
+    data = {
+        "kind": "cliente",
+        "name": "Plataforma de reservas",
+        "service": "Pentesting Web y API",
+        **kw,
+    }
+    r = client.post("/api/projects", json=data)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def upload(client, pid, content=b"contenido de prueba", name="carta.pdf", **q):
+    params = {"name": name, **q}
+    r = client.post(f"/api/projects/{pid}/documents/upload", params=params, content=content)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_create_and_list(client):
+    create(client)
+    p = new_project(client)
+    assert p["stage"] == "contacto"
+    assert p["code"].endswith("-001")
+    assert p["retest_enabled"] is True and p["retest_days"] == 30
+    lab = new_project(client, kind="laboratorio", name="HTB máquina")
+    assert lab["stages"] == ["ejecucion", "informe", "cierre"]
+    assert lab["retest_enabled"] is False
+    items = client.get("/api/projects").json()["items"]
+    assert {i["name"] for i in items} == {"Plataforma de reservas", "HTB máquina"}
+
+
+def test_validation(client):
+    create(client)
+    assert client.post("/api/projects", json={"kind": "otro", "name": "x"}).status_code == 400
+    assert client.post("/api/projects", json={"kind": "cliente", "name": " "}).status_code == 400
+    r = client.post(
+        "/api/projects",
+        json={"kind": "cliente", "name": "x", "start_date": "2027-01-10", "end_date": "2027-01-01"},
+    )
+    assert r.status_code == 400
+
+
+def test_stage_gating(client):
+    create(client)
+    p = new_project(client)
+    pid = p["id"]
+    r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
+    assert r.status_code == 409
+    assert "Carta de autorización" in r.json()["detail"]
+    client.post(f"/api/projects/{pid}/scope", json={"value": "app.tuempresa.com", "kind": "web"})
+    for kind in ("nda", "alcance", "autorizacion"):
+        client.post(
+            f"/api/projects/{pid}/documents",
+            json={"title": kind, "kind": kind, "status": "firmado"},
+        )
+    r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
+    assert r.status_code == 200 and r.json()["stage"] == "ejecucion"
+    assert "ejecucion" in r.json()["stage_dates"]
+
+
+def test_expired_authorization_blocks(client):
+    create(client)
+    pid = new_project(client)["id"]
+    client.post(f"/api/projects/{pid}/scope", json={"value": "203.0.113.10", "kind": "ip"})
+    past = (date.today() - timedelta(days=1)).isoformat()
+    for kind in ("nda", "alcance"):
+        client.post(
+            f"/api/projects/{pid}/documents",
+            json={"title": kind, "kind": kind, "status": "firmado"},
+        )
+    client.post(
+        f"/api/projects/{pid}/documents",
+        json={"title": "carta", "kind": "autorizacion", "status": "firmado", "valid_until": past},
+    )
+    r = client.post(f"/api/projects/{pid}/stage", json={"stage": "ejecucion"})
+    assert r.status_code == 409 and "vencida" in r.json()["detail"]
+
+
+def test_retest_optional(client):
+    create(client)
+    p = new_project(client, retest_enabled=False)
+    assert "retest" not in p["stages"]
+    client.put("/api/settings", json={"retest_default": 0, "retest_days": 15})
+    p2 = new_project(client, name="Otro")
+    assert p2["retest_enabled"] is False and p2["retest_days"] == 15
+
+
+def test_document_file_roundtrip_and_tamper(client, vault):
+    create(client)
+    pid = new_project(client)["id"]
+    data = os.urandom(3 * files.CHUNK + 123)
+    doc = upload(client, pid, data, name="evidencia.bin", kind="anexo")
+    got = client.get(f"/api/projects/{pid}/documents/{doc['id']}/file")
+    assert got.status_code == 200 and got.content == data
+    blob = files.blob_path(vault, doc["file_id"])
+    raw = blob.read_bytes()
+    assert data[:64] not in raw  # cifrado en disco
+    # Alterar un byte: la descarga debe fallar
+    tampered = bytearray(raw)
+    tampered[50] ^= 1
+    blob.write_bytes(bytes(tampered))
+    r = client.get(f"/api/projects/{pid}/documents/{doc['id']}/file")
+    assert r.status_code == 500
+    assert "alterado" in r.json()["detail"]
+
+
+def test_filename_is_cleaned(client):
+    create(client)
+    pid = new_project(client)["id"]
+    doc = upload(client, pid, b"x", name="../../etc/passwd")
+    items = client.get(f"/api/projects/{pid}/documents").json()["items"]
+    assert items[0]["file_name"] == "passwd"
+    assert doc["title"] == "passwd"
+
+
+def test_delete_project_removes_blobs(client, vault):
+    create(client)
+    pid = new_project(client)["id"]
+    doc = upload(client, pid)
+    blob = files.blob_path(vault, doc["file_id"])
+    assert blob.exists()
+    assert client.delete(f"/api/projects/{pid}").status_code == 200
+    assert not blob.exists()
+    assert client.get(f"/api/projects/{pid}").status_code == 404
+
+
+def test_scope_and_rules(client):
+    create(client)
+    pid = new_project(client)["id"]
+    a = client.post(
+        f"/api/projects/{pid}/scope",
+        json={"value": "api.tuempresa.com/v1", "kind": "api", "env": "Producción"},
+    ).json()
+    client.post(
+        f"/api/projects/{pid}/scope",
+        json={"value": "pagos.tuempresa.com", "kind": "web", "in_scope": False},
+    )
+    client.put(
+        f"/api/projects/{pid}/scope/{a['id']}",
+        json={"value": "api.tuempresa.com/v2", "kind": "api"},
+    )
+    rules = [
+        {"kind": "condicion", "label": "Tipo de prueba", "value": "Caja gris"},
+        {"kind": "prohibido", "value": "Denegación de servicio"},
+        {"kind": "prohibido", "value": ""},
+    ]
+    assert len(client.put(f"/api/projects/{pid}/rules", json={"rules": rules}).json()["rules"]) == 2
+    sc = client.get(f"/api/projects/{pid}/scope").json()
+    assert [i["value"] for i in sc["items"]] == ["api.tuempresa.com/v2", "pagos.tuempresa.com"]
+    assert client.get(f"/api/projects/{pid}").json()["targets"] == ["api.tuempresa.com/v2"]
+
+
+def test_upcoming(client):
+    create(client)
+    soon = (date.today() + timedelta(days=5)).isoformat()
+    report = (date.today() + timedelta(days=10)).isoformat()
+    p = new_project(client, end_date=soon, report_date=report, retest_days=20)
+    up = client.get("/api/projects").json()["upcoming"]
+    kinds = {u["kind"] for u in up}
+    assert {"fin", "informe", "retest"} <= kinds
+    assert up[0]["days"] == 5
+    assert all(u["project_id"] == p["id"] for u in up)
+
+
+def test_requires_session(client):
+    create(client)
+    client.cookies.clear()
+    assert client.get("/api/projects").status_code == 401
+
+
+def test_migration_makes_backup_first(client, vault):
+    from reves import db as rdb
+
+    from .conftest import PASSWORD
+
+    create(client)
+    key = bytes(vault._dek)
+    vault.close()
+    con = rdb.open_db(vault.db_path, key)
+    for t in ("documents", "files", "scope_rules", "scope_items", "stage_events", "projects"):
+        con.execute(f"DROP TABLE {t}")
+    con.execute("PRAGMA user_version = 1")
+    con.close()
+    assert client.post("/api/vault/unlock", json={"password": PASSWORD}).status_code == 200
+    names = [p.name for p in (vault.dir / "backups").iterdir()]
+    assert any(n.startswith("antes-de-v2") for n in names)
+    client.headers["X-Reves-CSRF"] = client.get("/api/vault/status").json()["csrf"]
+    assert client.get("/api/projects").status_code == 200

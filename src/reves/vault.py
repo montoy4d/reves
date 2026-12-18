@@ -7,6 +7,7 @@ Estados:
     unlocked    abierta
 """
 
+import contextlib
 import secrets
 import threading
 import time
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from reves import backups, config, crypto, db, storage
 from reves.crypto import CryptoError, KdfParams
+from reves.db import DatabaseError
 
 VAULT_FORMAT = "reves-vault"
 VAULT_VERSION = 1
@@ -140,7 +142,7 @@ class Vault:
                     crypto.hkdf(raw, salt_rec, REC_INFO), dek, AAD_REC
                 ),
             }
-            con = db.open_db(self.db_path, dek)
+            con = self._db(dek)
             db.set_setting(con, "pin", pin)
             db.set_setting(con, "idle_minutes", str(config.DEFAULT_IDLE_MINUTES))
             db.set_setting(con, "master_hours", str(config.DEFAULT_MASTER_HOURS))
@@ -176,7 +178,7 @@ class Vault:
                 crypto.zero(dek)
                 self._master_at = self._last_activity = self.clock()
                 return
-            self._open(dek, db.open_db(self.db_path, dek), master=True)
+            self._open(dek, self._db(dek), master=True)
             db.audit(self._con, "unlock_password")
 
     def unlock_pin(self, pin: str) -> None:
@@ -195,7 +197,7 @@ class Vault:
                         "Demasiados intentos de PIN. Usa tu contraseña maestra.", 401
                     ) from None
                 raise VaultError(f"PIN incorrecto. Te quedan {left} intentos.", 401) from None
-            self._open(dek, db.open_db(self.db_path, dek), master=False)
+            self._open(dek, self._db(dek), master=False)
             db.audit(self._con, "unlock_pin")
 
     def recover(self, code: str, new_password: str) -> None:
@@ -219,8 +221,30 @@ class Vault:
                 raise VaultError("Clave de recuperación incorrecta.", 401) from None
             self._pass_fails = 0
             self._rewrap_password(header, dek, new_password)
-            self._open(dek, db.open_db(self.db_path, dek), master=True)
+            self._open(dek, self._db(dek), master=True)
             db.audit(self._con, "recovered")
+
+    def _db(self, dek: bytearray):
+        def premigrate(version: int) -> None:
+            with contextlib.suppress(OSError):
+                backups.create_named(self, f"antes-de-v{version + 1}")
+
+        try:
+            return db.open_db(self.db_path, dek, before_migrate=premigrate)
+        except DatabaseError:
+            raise VaultError("No se pudo abrir la base de datos de la bóveda.", 500) from None
+
+    @contextlib.contextmanager
+    def conn(self):
+        """Conexión a la base, con el candado de la bóveda tomado."""
+        with self._lock:
+            con = self.require_open()
+            yield con
+
+    def file_key(self, file_id: str) -> bytes:
+        if self._dek is None:
+            raise VaultError("La bóveda está bloqueada.", 423)
+        return crypto.hkdf(bytes(self._dek), file_id.encode(), b"reves file v1")
 
     def _open(self, dek: bytearray, con, master: bool) -> None:
         if self._dek is not None and self._dek is not dek:
@@ -369,10 +393,18 @@ class Vault:
                 "idle_minutes": self.setting_int("idle_minutes", config.DEFAULT_IDLE_MINUTES),
                 "master_hours": self.setting_int("master_hours", config.DEFAULT_MASTER_HOURS),
                 "backups_keep": self.setting_int("backups_keep", config.DEFAULT_BACKUPS_KEEP),
+                "retest_default": self.setting_int("retest_default", 1),
+                "retest_days": self.setting_int("retest_days", 30),
             }
 
     def update_settings(self, values: dict) -> dict:
-        limits = {"idle_minutes": (5, 240), "master_hours": (1, 24), "backups_keep": (1, 30)}
+        limits = {
+            "idle_minutes": (5, 240),
+            "master_hours": (1, 24),
+            "backups_keep": (1, 30),
+            "retest_default": (0, 1),
+            "retest_days": (1, 365),
+        }
         with self._lock:
             con = self.require_open()
             for key, (lo, hi) in limits.items():

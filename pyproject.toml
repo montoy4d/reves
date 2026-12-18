@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "reves"
-version = "0.2.0.dev0"
+version = "0.3.0.dev0"
 description = "El expediente completo de cada pentest, local y cifrado."
 readme = "README.md"
 license = "MIT"
