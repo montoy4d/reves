@@ -45,9 +45,25 @@ def items(con, kind: str) -> list[dict]:
     ]
 
 
+def _usage(con, kind: str, item: dict) -> int:
+    """Cuántas veces se usa cada elemento, para mostrarlo y evitar borrados accidentales."""
+    q = {
+        "doc_type": ("SELECT count(*) FROM documents WHERE kind = ?", item["id"]),
+        "asset_type": ("SELECT count(*) FROM scope_items WHERE kind = ?", item["id"]),
+        "service": ("SELECT count(*) FROM projects WHERE service = ?", item["name"]),
+        "env": ("SELECT count(*) FROM scope_items WHERE env = ?", item["name"]),
+    }[kind]
+    return con.execute(q[0], (q[1],)).fetchone()[0]
+
+
 def all_items(vault: "Vault") -> dict:
     with vault.conn() as con:
-        return {k: items(con, k) for k in KINDS}
+        out = {}
+        for k in KINDS:
+            out[k] = items(con, k)
+            for it in out[k]:
+                it["uses"] = _usage(con, k, it)
+        return out
 
 
 def exists(con, kind: str, item_id: str) -> bool:
@@ -125,11 +141,26 @@ def update(vault: "Vault", kind: str, item_id: str, data: dict) -> dict:
         if "name" in fields:
             _unique(con, kind, fields["name"], skip=item_id)
         if fields:
+            old = db.row(
+                con.execute("SELECT name FROM catalog WHERE kind = ? AND id = ?", (kind, item_id))
+            )
             sets = ", ".join(f"{k} = :{k}" for k in fields)
             con.execute(
                 f"UPDATE catalog SET {sets} WHERE kind = :kind AND id = :id",  # noqa: S608
                 {**fields, "kind": kind, "id": item_id},
             )
+            # Servicios y entornos se guardan por nombre: al renombrar, se actualizan sus usos.
+            if "name" in fields and old["name"] != fields["name"]:
+                if kind == "service":
+                    con.execute(
+                        "UPDATE projects SET service = ? WHERE service = ?",
+                        (fields["name"], old["name"]),
+                    )
+                elif kind == "env":
+                    con.execute(
+                        "UPDATE scope_items SET env = ? WHERE env = ?",
+                        (fields["name"], old["name"]),
+                    )
         r = db.row(con.execute("SELECT * FROM catalog WHERE kind = ? AND id = ?", (kind, item_id)))
         return _out(r)
 

@@ -47,7 +47,7 @@
     {#snippet foot()}<button class="btn sm" disabled={busy} onclick={exportNow}><Icon name="download" size={15} />{busy ? 'Preparando…' : 'Exportar .reves'}</button>{/snippet}
   </Section>
 
-  <Section icon="refresh" title="Copias automáticas" text="Al abrir Reves por primera vez cada día se guarda una copia en tu carpeta de datos.">
+  <Section icon="history" title="Copias automáticas" text="Al abrir Reves por primera vez cada día se guarda una copia en tu carpeta de datos.">
     <div class="field"><label for="keep">Conservar</label>
       <Select id="keep" bind:value={keep} onchange={saveKeep} options={[3, 7, 14, 30].map((n) => ({ value: n, label: `Las últimas ${n} copias` }))} /></div>
     {#snippet foot()}<button class="btn ghost sm" onclick={backupNow}><Icon name="archive" size={15} />Crear copia ahora</button>{/snippet}

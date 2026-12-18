@@ -64,7 +64,7 @@
           <button class="btn ghost sm sq" onclick={() => (menu = !menu)} aria-label="Más acciones"><Icon name="more" size={16} /></button>
           {#if menu}
             <div class="menu card" role="menu">
-              <button onclick={archive}><Icon name="archivebox" size={15} />{p.archived ? 'Restaurar' : 'Archivar'}</button>
+              <button onclick={archive}><Icon name="stash" size={15} />{p.archived ? 'Restaurar' : 'Archivar'}</button>
               <button class="danger" onclick={() => { menu = false; confirmDel = true; }}><Icon name="trash" size={15} />Eliminar proyecto</button>
             </div>
           {/if}

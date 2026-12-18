@@ -127,3 +127,20 @@ textarea.input { height: auto; min-height: 84px; padding: 10px 14px; resize: ver
 .sec-title h2 small { font-family: var(--mono); font-weight: 400; font-size: 13px; color: var(--tx-4); }
 .label-mono { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: var(--tx-4); text-transform: uppercase; }
 @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+/* Detalles nativos con el estilo de Reves */
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=checkbox].check { appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border-radius: 6px;
+  border: 1px solid #3a3a42; background: #0d0d10; cursor: pointer; display: inline-grid; place-items: center; transition: background .15s, border-color .15s; }
+input[type=checkbox].check::after { content: ''; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px) scale(0); transition: transform .12s; }
+input[type=checkbox].check:checked { background: var(--red); border-color: var(--red); }
+input[type=checkbox].check:checked::after { transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+input[type=checkbox].check:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(224, 52, 63, .3); }
+* { scrollbar-width: thin; scrollbar-color: #2c2c33 transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a2a31; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a42; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }

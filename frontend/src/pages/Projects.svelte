@@ -58,7 +58,7 @@
       {/each}
     </div>
     {#if all.some((p) => p.archived)}
-      <label class="arch"><input type="checkbox" bind:checked={showArchived} />Mostrar archivados</label>
+      <label class="arch"><input class="check" type="checkbox" bind:checked={showArchived} />Mostrar archivados</label>
     {/if}
   </div>
   <div class="layout">

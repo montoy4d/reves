@@ -4,38 +4,58 @@
   import Icon from '../lib/Icon.svelte';
   import Projects from '../pages/Projects.svelte';
   import ProjectView from '../pages/project/ProjectView.svelte';
+  import Catalogs from '../pages/Catalogs.svelte';
   import Templates from '../pages/Templates.svelte';
   import Settings from '../pages/Settings.svelte';
   import { loadCatalog } from '../lib/catalog.svelte.js';
 
-  $effect(() => { loadCatalog(); });
-
   let { route, onlock, status } = $props();
   const nav = [
     { id: 'proyectos', label: 'Proyectos', icon: 'folder' },
+    { id: 'catalogos', label: 'Catálogos', icon: 'tags' },
     { id: 'plantillas', label: 'Plantillas', icon: 'template' },
     { id: 'ajustes', label: 'Ajustes', icon: 'gear' },
   ];
   let section = $derived(route[0] || 'proyectos');
+
+  // Panel lateral plegable; la preferencia se recuerda en este navegador.
+  let collapsed = $state(false);
+  try { collapsed = localStorage.getItem('reves.sidebar') === 'min'; } catch {}
+  function toggle() {
+    collapsed = !collapsed;
+    try { localStorage.setItem('reves.sidebar', collapsed ? 'min' : 'full'); } catch {}
+  }
+  $effect(() => { loadCatalog(); });
 </script>
 
-<div class="shell">
+<div class="shell" class:min={collapsed}>
   <aside>
-    <a href="#/proyectos" class="logo" aria-label="Reves, inicio"><Brand size={26} /></a>
+    <div class="top">
+      <a href="#/proyectos" class="logo" aria-label="Reves, inicio">
+        {#if collapsed}<img class="mark" src="/favicon.svg?v=4" alt="" />{:else}<Brand size={26} />{/if}
+      </a>
+      <button class="fold" onclick={toggle} aria-label={collapsed ? 'Expandir panel' : 'Ocultar panel'} title={collapsed ? 'Expandir panel' : 'Ocultar panel'}>
+        <Icon name={collapsed ? 'chevr' : 'chevl'} size={15} width={2.2} />
+      </button>
+    </div>
     <nav>
       {#each nav as n}
-        <a href="#/{n.id}" class="nv" class:on={section === n.id} aria-current={section === n.id ? 'page' : undefined}>
-          <Icon name={n.icon} stroke={section === n.id ? '#e0343f' : 'currentColor'} />{n.label}
+        <a href="#/{n.id}" class="nv" class:on={section === n.id} aria-current={section === n.id ? 'page' : undefined} title={collapsed ? n.label : undefined}>
+          <Icon name={n.icon} stroke={section === n.id ? '#e0343f' : 'currentColor'} /><span class="lb">{n.label}</span>
         </a>
       {/each}
     </nav>
     <div class="bottom">
-      <button class="lock" onclick={onlock}><Icon name="lock" size={15} />Bloquear</button>
-      <div class="sig"><Signature small /></div>
+      <button class="lock" onclick={onlock} title={collapsed ? 'Bloquear' : undefined}><Icon name="lock" size={15} /><span class="lb">Bloquear</span></button>
+      <div class="sig">
+        {#if collapsed}<a href="https://montoy4d.com" target="_blank" rel="noopener noreferrer" title="by montoy4d"><img src="/gorra.png" alt="montoy4d" /></a>
+        {:else}<Signature small />{/if}
+      </div>
     </div>
   </aside>
   <main>
     {#if section === 'plantillas'}<Templates />
+    {:else if section === 'catalogos'}<Catalogs tab={route[1] || 'servicios'} />
     {:else if section === 'ajustes'}<Settings tab={route[1] || 'seguridad'} {status} />
     {:else if route[1]}{#key route[1]}<ProjectView id={route[1]} tab={route[2] || 'resumen'} />{/key}
     {:else}<Projects />{/if}
@@ -45,21 +65,38 @@
 <style>
   .shell { position: relative; z-index: 1; min-height: 100vh; display: flex; }
   aside { position: sticky; top: 0; height: 100vh; width: 240px; flex: none; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px;
-    background: rgba(17, 17, 20, 0.86); border-right: 1px solid #1f1f25; backdrop-filter: blur(8px); }
-  .logo { padding: 0 8px; }
+    background: rgba(17, 17, 20, 0.86); border-right: 1px solid #1f1f25; backdrop-filter: blur(8px); transition: width .2s ease, padding .2s ease; overflow: hidden; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+  .logo { padding: 0 8px; display: flex; align-items: center; }
+  .mark { width: 22px; height: 22px; display: block; }
+  .fold { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--tx-4); cursor: pointer; }
+  .fold:hover { color: #fff; border-color: #2c2c33; background: #18181d; }
   nav { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-  .nv { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: var(--tx-2); transition: background .15s, color .15s; }
+  .nv { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 8px; color: var(--tx-2); white-space: nowrap; transition: background .15s, color .15s; }
+  .nv :global(svg) { flex: none; }
   .nv:hover { background: #18181d; color: var(--tx); }
   .nv.on { background: #1c1c22; color: #fff; font-weight: 600; }
   .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
-  .lock { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: none; border: 1px solid #25252b; border-radius: 8px;
-    font-size: 13px; color: #c9c9cf; cursor: pointer; transition: border-color .15s, color .15s; }
+  .lock { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; background: none; border: 1px solid #25252b; border-radius: 8px;
+    font-size: 13px; color: #c9c9cf; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s; }
+  .lock :global(svg) { flex: none; }
   .lock:hover { border-color: #3a2a2d; color: #fff; }
-  .sig { padding: 0 8px; }
+  .sig { padding: 0 8px; white-space: nowrap; }
+  .sig img { height: 12px; width: auto; filter: brightness(1.7); display: block; }
+
+  /* Panel plegado: solo íconos */
+  .min aside { width: 76px; padding: 24px 14px; }
+  .min .top { flex-direction: column; gap: 14px; }
+  .min .logo { padding: 0; }
+  .min .lb { display: none; }
+  .min .nv, .min .lock { justify-content: center; padding: 0; }
+  .min .sig { display: flex; justify-content: center; padding: 0; }
+
   main { flex: 1; min-width: 0; padding: 36px 44px 48px; display: flex; flex-direction: column; gap: 26px; }
   @media (max-width: 820px) {
     .shell { flex-direction: column; }
-    aside { position: static; height: auto; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }
+    aside, .min aside { position: static; height: auto; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; }
+    .fold { display: none; }
     nav { flex-direction: row; flex-wrap: wrap; }
     .bottom { margin: 0 0 0 auto; flex-direction: row; align-items: center; }
     main { padding: 24px 18px 40px; }

@@ -1,5 +1,6 @@
 <script>
   import Icon from '../../lib/Icon.svelte';
+  import DatePicker from '../../lib/DatePicker.svelte';
   import Modal from '../../lib/Modal.svelte';
   import Upcoming from '../../lib/Upcoming.svelte';
   import Select from '../../lib/Select.svelte';
@@ -130,8 +131,8 @@
     <section class="card box">
       <div class="sec-title"><h2>Requisitos para ejecutar</h2></div>
       <ul class="reqs">{#each reqs as r}<li class:ok={r.ok}><span class="ck">{r.ok ? '✓' : ''}</span>{r.l}</li>{/each}</ul>
-      {#if !reqs.length}<p class="muted sm">No hay documentos obligatorios. Puedes marcarlos en <a href="#/ajustes/catalogos">Ajustes → Catálogos</a>.</p>
-      {:else}<p class="muted sm">Sin estos documentos firmados, Reves no permite pasar a Ejecución. Se definen en <a href="#/ajustes/catalogos">Catálogos</a>.</p>{/if}
+      {#if !reqs.length}<p class="muted sm">No hay documentos obligatorios. Puedes marcarlos en <a href="#/catalogos/documentos">Catálogos</a>.</p>
+      {:else}<p class="muted sm">Sin estos documentos firmados, Reves no permite pasar a Ejecución. Se definen en <a href="#/catalogos/documentos">Catálogos</a>.</p>{/if}
     </section>
     <section class="card box">
       <div class="sec-title"><h2>{auth ? `Vigencia: ${docType(auth.kind).name}` : 'Vigencia'}</h2></div>
@@ -140,7 +141,7 @@
         {#if authTotal}<div class="bar"><span style="width:{Math.max(0, Math.min(100, (authDays / authTotal) * 100))}%"></span></div>{/if}
         <div class="vd mono"><span>{fdate(auth.doc_date)}</span><span>{fdate(auth.valid_until)}</span></div>
       {:else}
-        <p class="muted sm">{expTypes.length ? `Cuando ${expTypes.map((t) => t.name).join(' o ')} esté firmado y tenga fecha de vencimiento, aquí verás los días que quedan.` : 'Ningún tipo de documento tiene vencimiento. Puedes activarlo en Ajustes → Catálogos.'}</p>
+        <p class="muted sm">{expTypes.length ? `Cuando ${expTypes.map((t) => t.name).join(' o ')} esté firmado y tenga fecha de vencimiento, aquí verás los días que quedan.` : 'Ningún tipo de documento tiene vencimiento. Puedes activarlo en Catálogos.'}</p>
       {/if}
     </section>
     <Upcoming items={p.upcoming} showProject={false} empty="Sin fechas próximas." />
@@ -154,11 +155,11 @@
       <div class="field"><label for="dtit">Título</label><input id="dtit" class="input" bind:value={f.title} required /></div>
       <div class="grid2">
         <div class="field"><label for="dk">Tipo</label><Select id="dk" bind:value={f.kind} options={typeOpts}>
-          {#snippet footer(close)}<a class="manage" href="#/ajustes/catalogos" onclick={() => { close(); modal = null; }}><Icon name="gear" size={13} />Administrar tipos de documento</a>{/snippet}
+          {#snippet footer(close)}<a class="manage" href="#/catalogos/documentos" onclick={() => { close(); modal = null; }}><Icon name="gear" size={13} />Administrar tipos de documento</a>{/snippet}
         </Select></div>
         <div class="field"><label for="ds">Estado</label><Select id="ds" bind:value={f.status} options={statusOpts} /></div>
-        <div class="field"><label for="dd">Fecha del documento</label><input id="dd" class="input" type="date" bind:value={f.doc_date} /></div>
-        {#if docType(f.kind).expires}<div class="field"><label for="dv">Vence el</label><input id="dv" class="input" type="date" bind:value={f.valid_until} /></div>{/if}
+        <div class="field"><label for="dd">Fecha del documento</label><DatePicker id="dd" bind:value={f.doc_date} /></div>
+        {#if docType(f.kind).expires}<div class="field"><label for="dv">Vence el</label><DatePicker id="dv" bind:value={f.valid_until} /></div>{/if}
       </div>
       {#if busy && modal.file}<div class="prog"><span style="width:{progress * 100}%"></span></div>{/if}
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
@@ -212,7 +213,6 @@
   .bar span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e0343f, #ff6b74); }
   .vd { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--tx-4); }
   .f { display: flex; flex-direction: column; gap: 14px; }
-  input[type=date] { color-scheme: dark; }
   .fileinfo { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #101014; border: 1px solid var(--line); }
   .fileinfo span:last-child { display: flex; flex-direction: column; min-width: 0; }
   .fileinfo b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

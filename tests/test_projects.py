@@ -261,3 +261,21 @@ def test_catalog_crud_and_usage(client):
     )
     assert client.delete(f"/api/catalog/service/{s['id']}").status_code == 200
     assert client.get("/api/catalog/nope").status_code in (404, 405)
+
+
+def test_catalog_usage_and_rename_propagates(client):
+    create(client)
+    s = client.post("/api/catalog/service", json={"name": "Red Team"}).json()
+    pid = new_project(client, service="Red Team")["id"]
+    client.post(
+        f"/api/projects/{pid}/scope",
+        json={"value": "x.tuapp.com", "kind": "web", "env": "Producción"},
+    )
+    cat = client.get("/api/catalog").json()
+    assert next(i for i in cat["service"] if i["id"] == s["id"])["uses"] == 1
+    assert next(i for i in cat["asset_type"] if i["id"] == "web")["uses"] == 1
+    client.patch(f"/api/catalog/service/{s['id']}", json={"name": "Red Team externo"})
+    assert client.get(f"/api/projects/{pid}").json()["service"] == "Red Team externo"
+    env = next(i for i in cat["env"] if i["name"] == "Producción")
+    client.patch(f"/api/catalog/env/{env['id']}", json={"name": "Prod"})
+    assert client.get(f"/api/projects/{pid}/scope").json()["items"][0]["env"] == "Prod"

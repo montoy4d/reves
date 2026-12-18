@@ -2,6 +2,8 @@
   // Crear o editar un proyecto. Al crear, primero se elige el tipo.
   import Modal from '../../lib/Modal.svelte';
   import Icon from '../../lib/Icon.svelte';
+  import DatePicker from '../../lib/DatePicker.svelte';
+  import NumberInput from '../../lib/NumberInput.svelte';
   import Combobox from '../../lib/Combobox.svelte';
   import { KINDS, tagStyle } from '../../lib/labels.js';
   import { cat } from '../../lib/catalog.svelte.js';
@@ -65,7 +67,7 @@
       {#if isClient}
         <div class="field"><label for="ps">Servicio</label>
           <Combobox id="ps" bind:value={f.service} options={cat.service.map((s) => s.name)} placeholder={cat.service.length ? 'Elige o escribe un servicio' : 'Escribe el servicio'}>
-            {#snippet footer()}<a class="manage" href="#/ajustes/catalogos" onclick={onclose}><Icon name="gear" size={13} />Administrar mis servicios</a>{/snippet}
+            {#snippet footer()}<a class="manage" href="#/catalogos/servicios" onclick={onclose}><Icon name="gear" size={13} />Administrar mis servicios</a>{/snippet}
           </Combobox></div>
         <p class="group">Cliente</p>
         <div class="grid2">
@@ -79,16 +81,16 @@
       {/if}
       <p class="group">Fechas</p>
       <div class={isClient ? 'grid3' : 'grid2'}>
-        <div class="field"><label for="d1">{isClient ? 'Inicio de las pruebas' : 'Inicio'}</label><input id="d1" class="input" type="date" bind:value={f.start_date} /></div>
-        <div class="field"><label for="d2">{isClient ? 'Fin de las pruebas' : 'Fin'}</label><input id="d2" class="input" type="date" bind:value={f.end_date} /></div>
-        {#if isClient}<div class="field"><label for="d3">Entrega del informe</label><input id="d3" class="input" type="date" bind:value={f.report_date} /></div>{/if}
+        <div class="field"><label for="d1">{isClient ? 'Inicio de las pruebas' : 'Inicio'}</label><DatePicker id="d1" bind:value={f.start_date} /></div>
+        <div class="field"><label for="d2">{isClient ? 'Fin de las pruebas' : 'Fin'}</label><DatePicker id="d2" bind:value={f.end_date} /></div>
+        {#if isClient}<div class="field"><label for="d3">Entrega del informe</label><DatePicker id="d3" bind:value={f.report_date} /></div>{/if}
       </div>
       {#if isClient}
         <div class="retest" class:on={f.retest_enabled}>
           <label class="sw"><input type="checkbox" bind:checked={f.retest_enabled} /><span class="track"><span></span></span></label>
           <div class="rt"><b>Incluir re-test</b><small>El cliente puede pedir una verificación de las correcciones después del informe.</small></div>
           {#if f.retest_enabled}
-            <div class="days"><input class="input sm mono" type="number" min="1" max="365" bind:value={f.retest_days} aria-label="Días de gracia" /><span>días de gracia</span></div>
+            <div class="days"><NumberInput bind:value={f.retest_days} min={1} max={365} label="Días de gracia" /><span>días de gracia</span></div>
           {/if}
         </div>
       {/if}
@@ -119,14 +121,12 @@
   .body { display: flex; flex-direction: column; gap: 14px; max-height: min(64vh, 680px); overflow-y: auto; margin: 0 -10px; padding: 2px 10px 4px; }
   .opt { font-weight: 400; color: var(--tx-4); font-size: 12px; margin-left: 4px; }
   .group { margin: 6px 0 -4px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
-  input[type=date] { color-scheme: dark; }
   .retest { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: #101014; }
   .retest.on { border-color: #3a2a2d; }
   .rt { flex: 1; display: flex; flex-direction: column; }
   .rt b { font-size: 14px; }
   .rt small { color: var(--tx-3); font-size: 12.5px; }
   .days { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-3); white-space: nowrap; }
-  .days input { width: 72px; text-align: center; }
   .sw { position: relative; flex: none; cursor: pointer; }
   .sw input { position: absolute; opacity: 0; inset: 0; }
   .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: #2a2a31; transition: background .15s; position: relative; }

@@ -6,7 +6,7 @@
 </script>
 
 <section class="card up">
-  <div class="sec-title"><h2>Próximas fechas</h2><Icon name="clock" size={16} stroke="#8b8b94" /></div>
+  <div class="sec-title"><h2>Próximas fechas</h2><Icon name="bell" size={16} stroke="#8b8b94" /></div>
   {#if items.length}
     <ul>
       {#each items as u}
