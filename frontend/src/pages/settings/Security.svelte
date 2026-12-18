@@ -214,10 +214,12 @@
     background: rgba(217, 115, 31, .07); border: 1px solid rgba(217, 115, 31, .28); }
   .flow { list-style: none; margin: 0; padding: 16px 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative;
     background: #0f0f13; border: 1px solid var(--line); border-radius: 12px; }
-  .flow::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 22px; height: 1px;
-    background: linear-gradient(90deg, #3fb950, #c49a2c, #e0343f); opacity: .45; }
   .flow li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
-  .flow .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0f0f13; margin-bottom: 6px; }
+  /* Cada tramo une el centro de un punto con el centro del siguiente: la línea nace y muere en los círculos */
+  .flow li:not(:last-child)::after { content: ''; position: absolute; top: 5.5px; left: 50%; width: calc(100% + 8px); height: 1px; opacity: .5; }
+  .flow li:nth-child(1)::after { background: linear-gradient(90deg, #3fb950, #c49a2c); }
+  .flow li:nth-child(2)::after { background: linear-gradient(90deg, #c49a2c, #e0343f); }
+  .flow .dot { position: relative; z-index: 1; width: 12px; height: 12px; border-radius: 50%; margin-bottom: 6px; box-shadow: 0 0 0 3px #0f0f13; }
   .dot.ok { background: #3fb950; } .dot.pin { background: #c49a2c; } .dot.pw { background: #e0343f; }
   .flow b { font-family: var(--mono); font-size: 13px; }
   .flow small { font-size: 11.5px; color: var(--tx-4); }
