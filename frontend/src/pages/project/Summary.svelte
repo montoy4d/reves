@@ -30,10 +30,14 @@
     d.setDate(d.getDate() + p.retest_days);
     return d.toISOString().slice(0, 10);
   });
-  let info = $derived(isClient ? [
+  let person = $derived(p.client_type === 'persona');
+  let info = $derived(!isClient ? [] : person ? [
+    ['Nombre', p.contact_name], ['Ciudad / país', p.location],
+    ['Correo', p.contact_email], ['Teléfono', p.contact_phone], ['Emergencia', p.emergency],
+  ] : [
     ['Empresa', p.company], ['Contacto', [p.contact_name, p.contact_role].filter(Boolean).join(' · ')],
     ['Correo', p.contact_email], ['Teléfono', p.contact_phone], ['Emergencia', p.emergency],
-  ] : []);
+  ]);
   let dates = $derived([
     [isClient ? 'Inicio de las pruebas' : 'Inicio', p.start_date],
     [isClient ? 'Fin de las pruebas' : 'Fin', p.end_date],
@@ -71,7 +75,7 @@
 <div class="cols" class:lab={!isClient}>
   {#if isClient}
     <section class="card box">
-      <div class="sec-title"><h2>Cliente</h2><Icon name="user" size={16} stroke="#8b8b94" /></div>
+      <div class="sec-title"><h2>Cliente <small>· {person ? 'persona natural' : 'empresa'}</small></h2><Icon name={person ? 'user' : 'briefcase'} size={16} stroke="#8b8b94" /></div>
       <dl>{#each info as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>
     </section>
   {/if}

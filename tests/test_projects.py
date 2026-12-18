@@ -279,3 +279,18 @@ def test_catalog_usage_and_rename_propagates(client):
     env = next(i for i in cat["env"] if i["name"] == "Producción")
     client.patch(f"/api/catalog/env/{env['id']}", json={"name": "Prod"})
     assert client.get(f"/api/projects/{pid}/scope").json()["items"][0]["env"] == "Prod"
+
+
+def test_natural_person_client(client):
+    create(client)
+    p = new_project(
+        client, client_type="persona", contact_name="Ana Torres", location="Quito, Ecuador"
+    )
+    assert p["client_type"] == "persona" and p["location"] == "Quito, Ecuador"
+    assert new_project(client, name="x")["client_type"] == "empresa"
+    assert (
+        client.post(
+            "/api/projects", json={"kind": "cliente", "name": "y", "client_type": "otro"}
+        ).status_code
+        == 400
+    )

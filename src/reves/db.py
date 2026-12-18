@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -127,6 +127,10 @@ MIGRATIONS: dict[int, str] = {
         ('env-prod', 'env', 'Producción', 1),
         ('env-pruebas', 'env', 'Pruebas', 2),
         ('env-dev', 'env', 'Desarrollo', 3)
+    """,
+    4: """
+    ALTER TABLE projects ADD COLUMN client_type TEXT NOT NULL DEFAULT 'empresa';
+    ALTER TABLE projects ADD COLUMN location TEXT NOT NULL DEFAULT ''
     """,
 }
 

@@ -20,7 +20,7 @@
   let all = $derived(data?.items || []);
   let active = $derived(all.filter((p) => showArchived || !p.archived));
   let shown = $derived(active.filter((p) => (filter === 'todos' || p.kind === filter) &&
-    (!q || [p.name, p.code, p.company, ...p.targets].join(' ').toLowerCase().includes(q.toLowerCase()))));
+    (!q || [p.name, p.code, p.company, p.contact_name, ...p.targets].join(' ').toLowerCase().includes(q.toLowerCase()))));
   let counts = $derived(Object.fromEntries(['todos', ...Object.keys(KINDS)].map((k) => [k, active.filter((p) => k === 'todos' || p.kind === k).length])));
 
   function note(p) {

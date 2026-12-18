@@ -16,12 +16,14 @@ class ProjectIn(BaseModel):
     code: str | None = None
     name: str | None = None
     service: str | None = None
+    client_type: str | None = None
     company: str | None = None
     contact_name: str | None = None
     contact_role: str | None = None
     contact_email: str | None = None
     contact_phone: str | None = None
     emergency: str | None = None
+    location: str | None = None
     start_date: str | None = None
     end_date: str | None = None
     report_date: str | None = None

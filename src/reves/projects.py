@@ -20,12 +20,14 @@ PROJECT_FIELDS = (
     "code",
     "name",
     "service",
+    "client_type",
     "company",
     "contact_name",
     "contact_role",
     "contact_email",
     "contact_phone",
     "emergency",
+    "location",
     "start_date",
     "end_date",
     "report_date",
@@ -77,6 +79,9 @@ def _check_fields(data: dict) -> dict:
                 value = None
             elif not isinstance(value, str) or not DATE_RE.match(value):
                 raise ProjectError("Fecha con formato inválido (AAAA-MM-DD).")
+        elif key == "client_type":
+            if value not in ("empresa", "persona"):
+                raise ProjectError("El cliente debe ser una empresa o una persona natural.")
         elif key in ("retest_enabled", "archived"):
             value = 1 if value else 0
         elif key == "retest_days":
