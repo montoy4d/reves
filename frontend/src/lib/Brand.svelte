@@ -1,10 +1,10 @@
 <script>
+  // Logotipo de Reves (vector): misma altura en todas las letras y la "v" con corte fino.
   let { size = 26 } = $props();
 </script>
 
-<span class="brand" style="font-size:{size}px">re<span class="v">v</span>ǝs</span>
+<img class="brand" src="/reves.svg?v=4" alt="Reves" style="height:{Math.round(size * 0.62)}px" />
 
 <style>
-  .brand { font-family: var(--mono); font-weight: 600; letter-spacing: -0.04em; line-height: 1; color: var(--tx); }
-  .v { color: var(--red); }
+  .brand { display: block; width: auto; user-select: none; -webkit-user-drag: none; }
 </style>
