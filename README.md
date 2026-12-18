@@ -15,7 +15,7 @@
 
 ---
 
-Reves es una aplicación web open source que corre en tu equipo y guarda todo lo de un pentest en un solo lugar: desde el primer contacto con el cliente hasta el cierre del caso. Sirve para proyectos de clientes, laboratorios, CTF o tu propio sitio.
+Reves es una aplicación web open source que corre en tu equipo y guarda todo lo de un pentest en un solo lugar: desde el primer contacto con el cliente hasta el cierre del caso. Sirve para proyectos de clientes, programas de bug bounty, laboratorios, CTF o tu propio entorno.
 
 > Reves está en desarrollo. Esta es la base del proyecto; las funciones se irán agregando por etapas.
 
@@ -25,7 +25,8 @@ Un pentest suele quedar repartido en carpetas sin estructura, notas en varias ap
 
 | Módulo | Qué guarda |
 |---|---|
-| Proyectos | Clientes, laboratorios, CTF o sitio propio, con su etapa actual |
+| Proyectos | Clientes, bug bounty y práctica (laboratorios, CTF o entorno propio), cada uno con sus propias etapas |
+| Reportes | En bug bounty: cada reporte enviado, su estado en la plataforma y su recompensa |
 | Alcance | Activos dentro y fuera del alcance, y las condiciones de la prueba |
 | Documentos | NDA, propuesta, alcance, carta de autorización y cualquier anexo, con su vigencia |
 | Bitácora | Fecha, hora, IP de origen y actividad, como respaldo ante el cliente |

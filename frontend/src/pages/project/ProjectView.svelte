@@ -5,7 +5,8 @@
   import Scope from './Scope.svelte';
   import Documents from './Documents.svelte';
   import Modal from '../../lib/Modal.svelte';
-  import { KINDS, tagStyle } from '../../lib/labels.js';
+  import Reports from './Reports.svelte';
+  import { kindOf, tagStyle } from '../../lib/labels.js';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -22,17 +23,19 @@
   }
   $effect(() => { id; load(); });
 
-  let tabs = $derived(p ? [
-    { id: 'resumen', label: 'Resumen' },
-    { id: 'alcance', label: 'Alcance' },
-    ...(p.kind === 'cliente' ? [{ id: 'documentos', label: 'Documentos' }] : []),
-    { id: 'bitacora', label: 'Bitácora', soon: true },
-    { id: 'notas', label: 'Notas', soon: true },
-    { id: 'herramientas', label: 'Herramientas', soon: true },
-    { id: 'hallazgos', label: 'Hallazgos', soon: true },
-    { id: 'evidencias', label: 'Evidencias', soon: true },
-    { id: 'informe', label: 'Informe', soon: true },
-  ] : []);
+  // Cada tipo de proyecto tiene sus propias pestañas.
+  let tabs = $derived.by(() => {
+    if (!p) return [];
+    const soon = (id, label) => ({ id, label, soon: true });
+    if (p.kind === 'cliente') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'documentos', label: 'Documentos' },
+      soon('bitacora', 'Bitácora'), soon('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'), soon('informe', 'Informe')];
+    if (p.kind === 'bugbounty') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'reportes', label: 'Reportes' },
+      soon('bitacora', 'Bitácora'), soon('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
+    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' },
+      soon('notas', 'Notas'), soon('bitacora', 'Bitácora'), soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
+      soon('informe', p.practice_type === 'entorno' ? 'Informe' : 'Write-up')];
+  });
+  let k = $derived(p ? kindOf(p) : null);
 
   async function archive() {
     menu = false;
@@ -53,8 +56,8 @@
     <div class="crumb"><a href="#/proyectos">Proyectos</a><span>/</span>{p.name}</div>
     <div class="row">
       <div class="title">
-        <div class="t1"><h1>{p.name}</h1><span class="tag" style={tagStyle(KINDS[p.kind].color)}>{KINDS[p.kind].label}</span>
-          {#if p.service}<span class="svc">{p.service}</span>{/if}
+        <div class="t1"><h1>{p.name}</h1><span class="tag" style={tagStyle(k.color)}>{p.kind === 'bugbounty' ? 'Bug bounty' : k.label}</span>
+          {#if p.kind === 'cliente' && p.service}<span class="svc">{p.service}</span>{:else if p.platform}<span class="svc">{p.platform}</span>{/if}
           {#if p.archived}<span class="tag arch">Archivado</span>{/if}</div>
         <p class="mono">{[p.code, ...p.targets].join(' · ')}</p>
       </div>
@@ -81,6 +84,7 @@
 
   {#if tab === 'alcance'}<Scope project={p} onchange={load} />
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
+  {:else if tab === 'reportes' && p.kind === 'bugbounty'}<Reports project={p} onchange={load} />
   {:else}<Summary project={p} onchange={(np) => (np ? (p = { ...p, ...np }) : load())} />{/if}
 {/if}
 

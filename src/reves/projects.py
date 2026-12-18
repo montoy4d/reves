@@ -10,9 +10,17 @@ from reves import catalog, db, files
 if TYPE_CHECKING:
     from reves.vault import Vault
 
-KINDS = ("cliente", "laboratorio", "ctf", "propio")
+KINDS = ("cliente", "bugbounty", "practica")
+PRACTICE_TYPES = ("laboratorio", "ctf", "entorno")
 CLIENT_STAGES = ("contacto", "propuesta", "documentos", "ejecucion", "informe", "retest", "cierre")
-LAB_STAGES = ("ejecucion", "informe", "cierre")
+# Cada tipo de proyecto recorre su propio camino.
+FLOWS = {
+    "bugbounty": ("reconocimiento", "pruebas", "reportes", "cierre"),
+    "laboratorio": ("reconocimiento", "explotacion", "escalada", "cierre"),
+    "ctf": ("preparacion", "competencia", "writeups", "cierre"),
+    "entorno": ("preparacion", "pruebas", "remediacion", "cierre"),
+}
+PROGRAM_TYPES = ("", "bbp", "vdp")
 RULE_KINDS = ("condicion", "prohibido")
 DOC_STATUS = ("borrador", "enviado", "firmado", "aceptado", "adjunto")
 
@@ -35,6 +43,16 @@ PROJECT_FIELDS = (
     "retest_days",
     "description",
     "archived",
+    "platform",
+    "program_url",
+    "program_type",
+    "program_private",
+    "difficulty",
+    "os_name",
+    "flag_user",
+    "flag_root",
+    "team",
+    "ranking",
 )
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -58,10 +76,16 @@ def parse_date(value: str | None) -> date | None:
     return date.fromisoformat(value) if value else None
 
 
-def stages_for(kind: str, retest: bool = True) -> tuple[str, ...]:
-    if kind != "cliente":
-        return LAB_STAGES
-    return CLIENT_STAGES if retest else tuple(s for s in CLIENT_STAGES if s != "retest")
+def stages_for(kind: str, retest: bool = True, practice_type: str = "") -> tuple[str, ...]:
+    if kind == "cliente":
+        return CLIENT_STAGES if retest else tuple(s for s in CLIENT_STAGES if s != "retest")
+    if kind == "bugbounty":
+        return FLOWS["bugbounty"]
+    return FLOWS.get(practice_type, FLOWS["entorno"])
+
+
+def stages_of(p: dict) -> tuple[str, ...]:
+    return stages_for(p["kind"], bool(p["retest_enabled"]), p.get("practice_type", ""))
 
 
 def _check_fields(data: dict) -> dict:
@@ -82,7 +106,14 @@ def _check_fields(data: dict) -> dict:
         elif key == "client_type":
             if value not in ("empresa", "persona"):
                 raise ProjectError("El cliente debe ser una empresa o una persona natural.")
-        elif key in ("retest_enabled", "archived"):
+        elif key == "program_type":
+            if value not in PROGRAM_TYPES:
+                raise ProjectError("El programa debe ser BBP o VDP.")
+        elif key == "program_url":
+            value = str(value).strip()
+            if value and not re.match(r"^https?://", value):
+                raise ProjectError("El enlace del programa debe empezar con http:// o https://.")
+        elif key in ("retest_enabled", "archived", "program_private", "flag_user", "flag_root"):
             value = 1 if value else 0
         elif key == "retest_days":
             value = int(value)
@@ -112,16 +143,22 @@ def create(vault: "Vault", data: dict) -> dict:
     kind = data.get("kind")
     if kind not in KINDS:
         raise ProjectError("Tipo de proyecto no válido.")
+    practice_type = data.get("practice_type") or ""
+    if kind == "practica" and practice_type not in PRACTICE_TYPES:
+        raise ProjectError("Elige el tipo de práctica: laboratorio, CTF o entorno propio.")
+    if kind != "practica":
+        practice_type = ""
     fields = _check_fields(data)
     if not fields.get("name"):
         raise ProjectError("El proyecto necesita un nombre.")
     with vault.conn() as con:
         settings = vault.get_settings()
         pid = uuid.uuid4().hex
-        stage = stages_for(kind)[0]
+        stage = stages_for(kind, True, practice_type)[0]
         row = {
             "id": pid,
             "kind": kind,
+            "practice_type": practice_type,
             "stage": stage,
             "code": fields.pop("code", "") or next_code(con),
             "retest_enabled": settings["retest_default"] if kind == "cliente" else 0,
@@ -152,9 +189,9 @@ def _get_row(con, pid: str) -> dict:
 
 
 def _decorate(con, p: dict) -> dict:
-    p["retest_enabled"] = bool(p["retest_enabled"])
-    p["archived"] = bool(p["archived"])
-    p["stages"] = list(stages_for(p["kind"], p["retest_enabled"]))
+    for flag in ("retest_enabled", "archived", "program_private", "flag_user", "flag_root"):
+        p[flag] = bool(p[flag])
+    p["stages"] = list(stages_of(p))
     events = db.rows(
         con.execute(
             "SELECT stage, max(ts) AS ts FROM stage_events WHERE project_id = ? GROUP BY stage",
@@ -174,6 +211,10 @@ def _decorate(con, p: dict) -> dict:
         "SELECT count(*) FROM documents WHERE project_id = ?", (p["id"],)
     ).fetchone()[0]
     p["blockers"] = blockers(con, p, "ejecucion") if p["kind"] == "cliente" else []
+    if p["kind"] == "bugbounty":
+        from reves import bounty
+
+        p["bounty"] = bounty.stats_con(con, p["id"])
     return p
 
 
@@ -194,6 +235,7 @@ def update(vault: "Vault", pid: str, data: dict) -> dict:
         p = _get_row(con, pid)
         if p["kind"] != "cliente":
             fields.pop("retest_enabled", None)
+            fields.pop("client_type", None)
         merged = {**p, **fields}
         s, e = merged.get("start_date"), merged.get("end_date")
         if s and e and e < s:
@@ -234,8 +276,10 @@ def delete(vault: "Vault", pid: str) -> None:
 # --- etapas ------------------------------------------------------------------
 def blockers(con, p: dict, target: str) -> list[str]:
     """Qué falta para entrar a una etapa. Solo aplica a proyectos de cliente."""
-    stages = stages_for(p["kind"], bool(p["retest_enabled"]))
-    if p["kind"] != "cliente" or stages.index(target) < stages.index("ejecucion"):
+    if p["kind"] != "cliente":
+        return []
+    stages = stages_of(p)
+    if stages.index(target) < stages.index("ejecucion"):
         return []
     out = []
     docs = db.rows(
@@ -272,7 +316,7 @@ def _set_stage(con, pid: str, stage: str) -> None:
 def set_stage(vault: "Vault", pid: str, stage: str) -> dict:
     with vault.conn() as con:
         p = _get_row(con, pid)
-        stages = stages_for(p["kind"], bool(p["retest_enabled"]))
+        stages = stages_of(p)
         if stage not in stages:
             raise ProjectError("Etapa no válida para este proyecto.")
         current = stages.index(p["stage"]) if p["stage"] in stages else 0
@@ -505,7 +549,7 @@ def upcoming(vault: "Vault", pid: str | None = None, horizon_days: int = 60) -> 
         if pid:
             q, args = "SELECT * FROM projects WHERE id = ?", (pid,)
         for p in db.rows(con.execute(q, args)):
-            stages = stages_for(p["kind"], bool(p["retest_enabled"]))
+            stages = stages_of(p)
             idx = stages.index(p["stage"]) if p["stage"] in stages else 0
             pos = {s: i for i, s in enumerate(stages)}
 
@@ -523,13 +567,18 @@ def upcoming(vault: "Vault", pid: str | None = None, horizon_days: int = 60) -> 
                         }
                     )
 
-            if p["kind"] == "cliente" and idx < pos["ejecucion"]:
+            if p["kind"] != "cliente":
+                if idx == 0:
+                    add(p["start_date"], "Inicio", "inicio")
+                add(p["end_date"], "Fin" if p["kind"] == "practica" else "Fin del programa", "fin")
+                continue
+            if idx < pos["ejecucion"]:
                 add(p["start_date"], "Inicio de las pruebas", "inicio")
             if idx <= pos["ejecucion"]:
                 add(p["end_date"], "Fin de las pruebas", "fin")
             if idx <= pos["informe"]:
                 add(p["report_date"], "Entrega del informe", "informe")
-            if p["kind"] == "cliente" and idx <= pos["ejecucion"]:
+            if idx <= pos["ejecucion"]:
                 for t in catalog.items(con, "doc_type"):
                     if not t["expires"]:
                         continue
@@ -539,9 +588,8 @@ def upcoming(vault: "Vault", pid: str | None = None, horizon_days: int = 60) -> 
                         (p["id"], t["id"]),
                     ).fetchone()
                     add(vu, f"Vence: {t['name']}", "vence")
-            if p["kind"] == "cliente":
-                if p["retest_enabled"] and p["report_date"] and idx <= pos.get("retest", 99):
-                    deadline = parse_date(p["report_date"]) + timedelta(days=p["retest_days"])
-                    add(deadline.isoformat(), "Límite del re-test", "retest")
+            if p["retest_enabled"] and p["report_date"] and idx <= pos.get("retest", 99):
+                deadline = parse_date(p["report_date"]) + timedelta(days=p["retest_days"])
+                add(deadline.isoformat(), "Límite del re-test", "retest")
     out.sort(key=lambda x: x["date"])
     return out

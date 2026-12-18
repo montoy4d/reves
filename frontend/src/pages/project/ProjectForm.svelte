@@ -1,70 +1,84 @@
 <script>
-  // Crear o editar un proyecto. Al crear, primero se elige el tipo.
+  // Crear o editar un proyecto. Al crear, primero se elige el tipo; cada tipo pide sus propios datos.
   import Modal from '../../lib/Modal.svelte';
   import Icon from '../../lib/Icon.svelte';
   import DatePicker from '../../lib/DatePicker.svelte';
   import NumberInput from '../../lib/NumberInput.svelte';
   import Combobox from '../../lib/Combobox.svelte';
-  import { KINDS, tagStyle } from '../../lib/labels.js';
+  import Select from '../../lib/Select.svelte';
+  import { KINDS, PRACTICE, tagStyle } from '../../lib/labels.js';
   import { cat } from '../../lib/catalog.svelte.js';
   import { post, api, get } from '../../lib/api.js';
 
   let { project = null, onclose, onsaved } = $props();
   const editing = !!project;
+  const v = (k, d = '') => project?.[k] ?? d;
   let kind = $state(project?.kind || null);
+  let ptype = $state(project?.practice_type || 'laboratorio');
   let f = $state({
-    name: project?.name || '', code: project?.code || '', service: project?.service || '',
-    client_type: project?.client_type || 'empresa', location: project?.location || '',
-    company: project?.company || '', contact_name: project?.contact_name || '', contact_role: project?.contact_role || '',
-    contact_email: project?.contact_email || '', contact_phone: project?.contact_phone || '', emergency: project?.emergency || '',
-    start_date: project?.start_date || '', end_date: project?.end_date || '', report_date: project?.report_date || '',
-    retest_enabled: project?.retest_enabled ?? true, retest_days: project?.retest_days ?? 30, description: project?.description || '',
+    name: v('name'), code: v('code'), service: v('service'), client_type: v('client_type', 'empresa'), location: v('location'),
+    company: v('company'), contact_name: v('contact_name'), contact_role: v('contact_role'), contact_email: v('contact_email'),
+    contact_phone: v('contact_phone'), emergency: v('emergency'), start_date: v('start_date') || '', end_date: v('end_date') || '',
+    report_date: v('report_date') || '', retest_enabled: v('retest_enabled', true), retest_days: v('retest_days', 30), description: v('description'),
+    platform: v('platform'), program_url: v('program_url'), program_type: v('program_type', 'bbp') || 'bbp', program_private: v('program_private', false),
+    difficulty: v('difficulty'), os_name: v('os_name'), team: v('team'), ranking: v('ranking'),
   });
   let err = $state('');
   let busy = $state(false);
-  let isClient = $derived(kind === 'cliente');
-  // Ejemplos distintos según el tipo de proyecto.
+  let sub = $derived(kind === 'practica' ? ptype : kind);
   const EX = {
     cliente: { name: 'Plataforma de reservas', notes: 'Contexto del cliente, objetivos o acuerdos de la reunión' },
-    laboratorio: { name: 'HTB · máquina Linux', notes: 'Técnicas que quieres practicar o lo que aprendiste' },
-    ctf: { name: 'picoCTF 2026 · categoría web', notes: 'Equipo, reglas del evento o retos pendientes' },
-    propio: { name: 'Mi homelab', notes: 'Qué quieres probar en tus propios sistemas' },
+    bugbounty: { name: 'Programa de Tu Empresa', notes: 'Reglas especiales del programa, cuentas de prueba o ideas por explorar' },
+    laboratorio: { name: 'Máquina Linux · Media', notes: 'Técnicas que quieres practicar o lo que aprendiste' },
+    ctf: { name: 'picoCTF 2026', notes: 'Reglas del evento, categorías o retos pendientes' },
+    entorno: { name: 'Mi homelab', notes: 'Qué quieres probar en tus propios sistemas' },
   };
-  let ex = $derived(EX[kind] || EX.cliente);
+  let ex = $derived(EX[sub] || EX.cliente);
+  const DIFF = ['Fácil', 'Media', 'Difícil', 'Insane'].map((x) => ({ value: x, label: x }));
+  const OS = ['Linux', 'Windows', 'Otro'].map((x) => ({ value: x, label: x }));
+  let platforms = $derived(cat.platform.filter((x) => x.grp === (kind === 'bugbounty' ? 'bugbounty' : 'practica')).map((x) => x.name));
 
   $effect(() => {
     if (!editing) get('/settings').then((s) => { f.retest_enabled = !!s.retest_default; f.retest_days = s.retest_days; }).catch(() => {});
   });
 
+  const FIELDS = {
+    cliente: ['service', 'client_type', 'location', 'company', 'contact_name', 'contact_role', 'contact_email', 'contact_phone', 'emergency', 'report_date', 'retest_enabled', 'retest_days'],
+    bugbounty: ['platform', 'program_url', 'program_type', 'program_private'],
+    laboratorio: ['platform', 'difficulty', 'os_name'],
+    ctf: ['platform', 'team', 'ranking'],
+    entorno: [],
+  };
   async function save(e) {
     e.preventDefault();
     busy = true; err = '';
-    const body = { ...f, retest_days: +f.retest_days };
-    if (!isClient) {
-      for (const k of ['client_type', 'location', 'company', 'contact_name', 'contact_role', 'contact_email', 'contact_phone', 'emergency', 'report_date']) delete body[k];
-      delete body.retest_enabled; delete body.retest_days;
-    } else if (body.client_type === 'persona') {
-      body.company = ''; body.contact_role = '';
-    } else {
-      body.location = '';
+    const body = { name: f.name, code: f.code, description: f.description, start_date: f.start_date || null, end_date: f.end_date || null };
+    for (const k of FIELDS[sub]) body[k] = f[k];
+    if (kind === 'cliente') {
+      body.retest_days = +f.retest_days;
+      body.report_date = f.report_date || null;
+      if (f.client_type === 'persona') { body.company = ''; body.contact_role = ''; } else body.location = '';
     }
-    for (const k of ['start_date', 'end_date', 'report_date']) if (k in body && !body[k]) body[k] = null;
     try {
-      const p = editing ? await api('PATCH', `/projects/${project.id}`, body) : await post('/projects', { kind, ...body });
+      const p = editing ? await api('PATCH', `/projects/${project.id}`, body)
+        : await post('/projects', { kind, ...(kind === 'practica' ? { practice_type: ptype } : {}), ...body });
       onsaved(p);
     } catch (ex) { err = ex.message; } finally { busy = false; }
   }
+  let title = $derived(editing ? 'Editar proyecto' : !kind ? 'Nuevo proyecto' : `Nuevo proyecto · ${kind === 'practica' ? 'Práctica' : KINDS[kind].label}`);
 </script>
 
-<Modal title={editing ? 'Editar proyecto' : kind ? `Nuevo proyecto · ${KINDS[kind].label}` : 'Nuevo proyecto'} {onclose} width={kind ? 680 : 620}>
+<Modal {title} {onclose} width={kind ? 680 : 640}>
   {#if !kind}
     <p class="lead">¿Qué tipo de proyecto vas a registrar?</p>
     <div class="kinds">
-      {#each Object.entries(KINDS) as [k, v]}
+      {#each Object.entries(KINDS) as [k, kv]}
         <button class="kind" onclick={() => (kind = k)}>
-          <span class="tag" style={tagStyle(v.color)}>{v.label}</span>
-          <span>{v.text}</span>
-          <Icon name="plus" size={14} />
+          <span class="ki" style="color:{kv.color};background:{kv.color}14;border-color:{kv.color}40"><Icon name={kv.icon} size={18} /></span>
+          <span class="kt"><b>{kv.label}</b><span>{kv.text}</span>
+            {#if k === 'practica'}<span class="subs">{#each Object.values(PRACTICE) as pv}<span class="tag" style={tagStyle(pv.color)}>{pv.label}</span>{/each}</span>{/if}
+          </span>
+          <Icon name="chevr" size={16} />
         </button>
       {/each}
     </div>
@@ -77,7 +91,55 @@
         <div class="field"><label for="pc">Código <span class="opt">opcional</span></label>
           <input id="pc" class="input mono" bind:value={f.code} placeholder="Se genera solo" /></div>
       </div>
-      {#if isClient}
+      {#if kind === 'practica' && !editing}
+        <div class="field"><span class="lb">Tipo de práctica</span>
+          <div class="seg wide" role="radiogroup" aria-label="Tipo de práctica">
+            {#each Object.entries(PRACTICE) as [k, pv]}
+              <button type="button" role="radio" aria-checked={ptype === k} class:on={ptype === k} onclick={() => (ptype = k)}><i style="background:{pv.color}"></i>{pv.label}</button>
+            {/each}
+          </div>
+        </div>
+      {/if}
+      {#if kind === 'bugbounty'}
+        <div class="grid2">
+          <div class="field"><label for="pl">Plataforma</label>
+            <Combobox id="pl" bind:value={f.platform} options={platforms} placeholder="HackerOne, Bugcrowd, programa propio…">
+              {#snippet footer()}<a class="manage" href="#/catalogos/plataformas" onclick={onclose}><Icon name="gear" size={13} />Administrar plataformas</a>{/snippet}
+            </Combobox></div>
+          <div class="field"><label for="pu">Enlace del programa</label><input id="pu" class="input" bind:value={f.program_url} placeholder="https://hackerone.com/tuempresa" /></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><span class="lb">Tipo de programa</span>
+            <div class="seg wide" role="radiogroup" aria-label="Tipo de programa">
+              <button type="button" role="radio" aria-checked={f.program_type === 'bbp'} class:on={f.program_type === 'bbp'} onclick={() => (f.program_type = 'bbp')}><Icon name="coin" size={14} />BBP · paga</button>
+              <button type="button" role="radio" aria-checked={f.program_type === 'vdp'} class:on={f.program_type === 'vdp'} onclick={() => (f.program_type = 'vdp')}><Icon name="shield" size={14} />VDP · sin pago</button>
+            </div></div>
+          <div class="field"><span class="lb">Visibilidad</span>
+            <div class="seg wide" role="radiogroup" aria-label="Visibilidad">
+              <button type="button" role="radio" aria-checked={!f.program_private} class:on={!f.program_private} onclick={() => (f.program_private = false)}><Icon name="globe" size={14} />Público</button>
+              <button type="button" role="radio" aria-checked={f.program_private} class:on={f.program_private} onclick={() => (f.program_private = true)}><Icon name="lock" size={14} />Privado</button>
+            </div></div>
+        </div>
+      {:else if sub === 'laboratorio'}
+        <div class="grid3">
+          <div class="field"><label for="pl">Plataforma</label>
+            <Combobox id="pl" bind:value={f.platform} options={platforms} placeholder="Hack The Box…">
+              {#snippet footer()}<a class="manage" href="#/catalogos/plataformas" onclick={onclose}><Icon name="gear" size={13} />Administrar plataformas</a>{/snippet}
+            </Combobox></div>
+          <div class="field"><label for="df">Dificultad</label><Select id="df" bind:value={f.difficulty} options={DIFF} placeholder="Elegir" /></div>
+          <div class="field"><label for="os">Sistema</label><Select id="os" bind:value={f.os_name} options={OS} placeholder="Elegir" /></div>
+        </div>
+      {:else if sub === 'ctf'}
+        <div class="grid3">
+          <div class="field"><label for="pl">Plataforma o evento</label>
+            <Combobox id="pl" bind:value={f.platform} options={platforms} placeholder="picoCTF, CTFtime…">
+              {#snippet footer()}<a class="manage" href="#/catalogos/plataformas" onclick={onclose}><Icon name="gear" size={13} />Administrar plataformas</a>{/snippet}
+            </Combobox></div>
+          <div class="field"><label for="tm">Equipo <span class="opt">opcional</span></label><input id="tm" class="input" bind:value={f.team} placeholder="Solo o nombre del equipo" /></div>
+          <div class="field"><label for="rk">Posición final <span class="opt">opcional</span></label><input id="rk" class="input mono" bind:value={f.ranking} placeholder="12 / 340" /></div>
+        </div>
+      {/if}
+      {#if kind === 'cliente'}
         <div class="field"><label for="ps">Servicio</label>
           <Combobox id="ps" bind:value={f.service} options={cat.service.map((s) => s.name)} placeholder={cat.service.length ? 'Elige o escribe un servicio' : 'Escribe el servicio'}>
             {#snippet footer()}<a class="manage" href="#/catalogos/servicios" onclick={onclose}><Icon name="gear" size={13} />Administrar mis servicios</a>{/snippet}
@@ -109,12 +171,12 @@
         {/if}
       {/if}
       <p class="group">Fechas</p>
-      <div class={isClient ? 'grid3' : 'grid2'}>
-        <div class="field"><label for="d1">{isClient ? 'Inicio de las pruebas' : 'Inicio'}</label><DatePicker id="d1" bind:value={f.start_date} /></div>
-        <div class="field"><label for="d2">{isClient ? 'Fin de las pruebas' : 'Fin'}</label><DatePicker id="d2" bind:value={f.end_date} /></div>
-        {#if isClient}<div class="field"><label for="d3">Entrega del informe</label><DatePicker id="d3" bind:value={f.report_date} /></div>{/if}
+      <div class={kind === 'cliente' ? 'grid3' : 'grid2'}>
+        <div class="field"><label for="d1">{kind === 'cliente' ? 'Inicio de las pruebas' : 'Inicio'}</label><DatePicker id="d1" bind:value={f.start_date} /></div>
+        <div class="field"><label for="d2">{kind === 'cliente' ? 'Fin de las pruebas' : 'Fin'}</label><DatePicker id="d2" bind:value={f.end_date} /></div>
+        {#if kind === 'cliente'}<div class="field"><label for="d3">Entrega del informe</label><DatePicker id="d3" bind:value={f.report_date} /></div>{/if}
       </div>
-      {#if isClient}
+      {#if kind === 'cliente'}
         <div class="retest" class:on={f.retest_enabled}>
           <label class="sw"><input type="checkbox" bind:checked={f.retest_enabled} /><span class="track"><span></span></span></label>
           <div class="rt"><b>Incluir re-test</b><small>El cliente puede pedir una verificación de las correcciones después del informe.</small></div>
@@ -141,11 +203,20 @@
   .manage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--tx-3); }
   .manage:hover { background: #222229; color: #fff; }
   .lead { margin: -6px 0 0; color: var(--tx-3); }
-  .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .kind { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-radius: 12px; border: 1px solid var(--line);
-    background: #101014; text-align: left; cursor: pointer; color: var(--tx-3); font-size: 13px; position: relative; transition: border-color .15s, background .15s; }
-  .kind :global(svg) { position: absolute; top: 16px; right: 16px; color: var(--tx-4); }
-  .kind:hover { border-color: #3a2a2d; background: #15121a; color: #c9c9cf; }
+  .kinds { display: flex; flex-direction: column; gap: 10px; }
+  .kind { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line);
+    background: #101014; text-align: left; cursor: pointer; color: var(--tx-3); font-size: 13px; transition: border-color .15s, background .15s; }
+  .kind > :global(svg:last-child) { flex: none; color: var(--tx-4); transition: transform .15s, color .15s; }
+  .kind:hover { border-color: #3a3a42; background: #141418; color: #c9c9cf; }
+  .kind:hover > :global(svg:last-child) { color: #fff; transform: translateX(2px); }
+  .ki { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid; }
+  .kt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .kt b { font-size: 15px; color: var(--tx); }
+  .subs { display: flex; gap: 6px; margin-top: 4px; }
+  .lb { font-size: 13px; font-weight: 600; color: #c9c9cf; }
+  .seg.wide { display: flex; }
+  .seg.wide button { flex: 1; justify-content: center; height: 38px; }
+  .seg i { width: 8px; height: 8px; border-radius: 3px; }
   .f { display: flex; flex-direction: column; gap: 16px; }
   .body { display: flex; flex-direction: column; gap: 14px; max-height: min(64vh, 680px); overflow-y: auto; margin: 0 -10px; padding: 2px 10px 4px; }
   .opt { font-weight: 400; color: var(--tx-4); font-size: 12px; margin-left: 4px; }

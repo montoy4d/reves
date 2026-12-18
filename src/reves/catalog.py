@@ -9,8 +9,9 @@ from reves import db
 if TYPE_CHECKING:
     from reves.vault import Vault
 
-KINDS = ("service", "doc_type", "asset_type", "env")
+KINDS = ("service", "doc_type", "asset_type", "env", "platform")
 DOC_GROUPS = ("legal", "anexo", "otro")
+PLATFORM_GROUPS = ("bugbounty", "practica")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 USAGE = {
     "doc_type": ("documents", "kind", "documento"),
@@ -52,6 +53,7 @@ def _usage(con, kind: str, item: dict) -> int:
         "asset_type": ("SELECT count(*) FROM scope_items WHERE kind = ?", item["id"]),
         "service": ("SELECT count(*) FROM projects WHERE service = ?", item["name"]),
         "env": ("SELECT count(*) FROM scope_items WHERE env = ?", item["name"]),
+        "platform": ("SELECT count(*) FROM projects WHERE platform = ?", item["name"]),
     }[kind]
     return con.execute(q[0], (q[1],)).fetchone()[0]
 
@@ -85,6 +87,10 @@ def _clean(kind: str, data: dict) -> dict:
         if not COLOR_RE.match(str(data["color"] or "")):
             raise CatalogError("Color no válido.")
         out["color"] = data["color"].lower()
+    if kind == "platform" and "grp" in data:
+        if data["grp"] not in PLATFORM_GROUPS:
+            raise CatalogError("Grupo no válido.")
+        out["grp"] = data["grp"]
     if kind == "doc_type":
         if "grp" in data:
             if data["grp"] not in DOC_GROUPS:
@@ -116,7 +122,7 @@ def create(vault: "Vault", kind: str, data: dict) -> dict:
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
             "color": "",
-            "grp": "otro" if kind == "doc_type" else "",
+            "grp": {"doc_type": "otro", "platform": "practica"}.get(kind, ""),
             "required": 0,
             "expires": 0,
             "position": pos,
@@ -154,6 +160,11 @@ def update(vault: "Vault", kind: str, item_id: str, data: dict) -> dict:
                 if kind == "service":
                     con.execute(
                         "UPDATE projects SET service = ? WHERE service = ?",
+                        (fields["name"], old["name"]),
+                    )
+                elif kind == "platform":
+                    con.execute(
+                        "UPDATE projects SET platform = ? WHERE platform = ?",
                         (fields["name"], old["name"]),
                     )
                 elif kind == "env":

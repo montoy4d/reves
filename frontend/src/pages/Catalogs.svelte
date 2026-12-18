@@ -3,7 +3,7 @@
   import Icon from '../lib/Icon.svelte';
   import CatalogList from './catalogs/CatalogList.svelte';
   import DocTypes from './catalogs/DocTypes.svelte';
-  import { cat, loadCatalog } from '../lib/catalog.svelte.js';
+  import { cat, loadCatalog, PLATFORM_GROUPS } from '../lib/catalog.svelte.js';
 
   let { tab = 'servicios' } = $props();
   $effect(() => { loadCatalog(); });
@@ -13,6 +13,7 @@
     { id: 'documentos', label: 'Documentos', icon: 'file', kind: 'doc_type' },
     { id: 'activos', label: 'Activos', icon: 'target', kind: 'asset_type' },
     { id: 'entornos', label: 'Entornos', icon: 'server', kind: 'env' },
+    { id: 'plataformas', label: 'Plataformas', icon: 'globe', kind: 'platform' },
   ];
   const HELP = {
     servicios: {
@@ -35,6 +36,11 @@
       text: 'Los entornos se sugieren al agregar un activo al alcance, pero siempre puedes escribir uno distinto.',
       points: ['Al renombrar un entorno, se actualiza en todos los activos que lo usan.', 'Úsalos para distinguir producción de pruebas en el informe.'],
     },
+    plataformas: {
+      title: 'Dónde cazas y practicas', icon: 'globe',
+      text: 'Las plataformas se sugieren al crear proyectos de bug bounty y de práctica. Cada una pertenece a un grupo.',
+      points: ['Bug bounty: HackerOne, Bugcrowd, Intigriti o el programa propio de una empresa.', 'Práctica: Hack The Box, TryHackMe, PortSwigger, eventos CTF…', 'Al renombrar una plataforma, se actualiza en todos sus proyectos.'],
+    },
   };
   let t = $derived(TABS.find((x) => x.id === tab) || TABS[0]);
   let h = $derived(HELP[t.id]);
@@ -56,6 +62,7 @@
     {#if t.id === 'documentos'}<DocTypes />
     {:else if t.id === 'activos'}<CatalogList kind="asset_type" title="Tipos de activo" placeholder="Wi-Fi, Contenedor, Bucket S3…" emptyText="Sin tipos de activo." colors noun="activo" />
     {:else if t.id === 'entornos'}<CatalogList kind="env" title="Entornos" placeholder="Producción, Staging, Laboratorio…" emptyText="Sin entornos." noun="activo" />
+    {:else if t.id === 'plataformas'}<CatalogList kind="platform" title="Plataformas" placeholder="Synack, Immunefi, OffSec Proving Grounds…" emptyText="Sin plataformas." noun="proyecto" groups={PLATFORM_GROUPS} />
     {:else}<CatalogList kind="service" title="Servicios" placeholder="Pentesting Web, Red Team, Auditoría de nube…" emptyText="Todavía no registras servicios. Agrega el primero abajo." noun="proyecto" />{/if}
   </div>
   <aside class="card help">

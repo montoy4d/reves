@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -131,6 +131,70 @@ MIGRATIONS: dict[int, str] = {
     4: """
     ALTER TABLE projects ADD COLUMN client_type TEXT NOT NULL DEFAULT 'empresa';
     ALTER TABLE projects ADD COLUMN location TEXT NOT NULL DEFAULT ''
+    """,
+    5: """
+    ALTER TABLE projects ADD COLUMN practice_type TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN platform TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN program_url TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN program_type TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN program_private INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE projects ADD COLUMN difficulty TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN os_name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN flag_user INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE projects ADD COLUMN flag_root INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE projects ADD COLUMN team TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN ranking TEXT NOT NULL DEFAULT '';
+    UPDATE projects SET practice_type = CASE kind WHEN 'laboratorio' THEN 'laboratorio'
+        WHEN 'ctf' THEN 'ctf' ELSE 'entorno' END, kind = 'practica'
+        WHERE kind IN ('laboratorio', 'ctf', 'propio');
+    UPDATE stage_events SET stage = CASE stage WHEN 'ejecucion' THEN 'explotacion'
+        WHEN 'informe' THEN 'escalada' ELSE stage END
+        WHERE project_id IN (SELECT id FROM projects WHERE practice_type = 'laboratorio');
+    UPDATE stage_events SET stage = CASE stage WHEN 'ejecucion' THEN 'competencia'
+        WHEN 'informe' THEN 'writeups' ELSE stage END
+        WHERE project_id IN (SELECT id FROM projects WHERE practice_type = 'ctf');
+    UPDATE stage_events SET stage = CASE stage WHEN 'ejecucion' THEN 'pruebas'
+        WHEN 'informe' THEN 'remediacion' ELSE stage END
+        WHERE project_id IN (SELECT id FROM projects WHERE practice_type = 'entorno');
+    UPDATE projects SET stage = CASE stage WHEN 'ejecucion' THEN 'explotacion'
+        WHEN 'informe' THEN 'escalada' ELSE stage END WHERE practice_type = 'laboratorio';
+    UPDATE projects SET stage = CASE stage WHEN 'ejecucion' THEN 'competencia'
+        WHEN 'informe' THEN 'writeups' ELSE stage END WHERE practice_type = 'ctf';
+    UPDATE projects SET stage = CASE stage WHEN 'ejecucion' THEN 'pruebas'
+        WHEN 'informe' THEN 'remediacion' ELSE stage END WHERE practice_type = 'entorno';
+    CREATE TABLE bb_reports (
+        id            TEXT PRIMARY KEY,
+        project_id    TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        title         TEXT NOT NULL,
+        asset         TEXT NOT NULL DEFAULT '',
+        weakness      TEXT NOT NULL DEFAULT '',
+        severity      TEXT NOT NULL DEFAULT 'media',
+        cvss          TEXT NOT NULL DEFAULT '',
+        report_ref    TEXT NOT NULL DEFAULT '',
+        report_url    TEXT NOT NULL DEFAULT '',
+        status        TEXT NOT NULL DEFAULT 'borrador',
+        duplicate_of  TEXT NOT NULL DEFAULT '',
+        submitted_at  TEXT,
+        bounty        REAL NOT NULL DEFAULT 0,
+        currency      TEXT NOT NULL DEFAULT 'USD',
+        paid          INTEGER NOT NULL DEFAULT 0,
+        paid_at       TEXT,
+        notes         TEXT NOT NULL DEFAULT '',
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL
+    );
+    CREATE INDEX ix_bb_project ON bb_reports(project_id);
+    INSERT INTO catalog(id, kind, name, grp, position) VALUES
+        ('hackerone', 'platform', 'HackerOne', 'bugbounty', 1),
+        ('bugcrowd', 'platform', 'Bugcrowd', 'bugbounty', 2),
+        ('intigriti', 'platform', 'Intigriti', 'bugbounty', 3),
+        ('yeswehack', 'platform', 'YesWeHack', 'bugbounty', 4),
+        ('hackenproof', 'platform', 'HackenProof', 'bugbounty', 5),
+        ('htb', 'platform', 'Hack The Box', 'practica', 6),
+        ('thm', 'platform', 'TryHackMe', 'practica', 7),
+        ('portswigger', 'platform', 'PortSwigger Academy', 'practica', 8),
+        ('picoctf', 'platform', 'picoCTF', 'practica', 9),
+        ('vulnhub', 'platform', 'VulnHub', 'practica', 10)
     """,
 }
 

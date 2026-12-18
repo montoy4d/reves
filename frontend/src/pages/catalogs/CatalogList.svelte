@@ -1,11 +1,14 @@
 <script>
   // Lista editable de un catálogo: renombrar, reordenar, colorear y eliminar.
   import Icon from '../../lib/Icon.svelte';
+  import Select from '../../lib/Select.svelte';
   import { cat, loadCatalog, PALETTE } from '../../lib/catalog.svelte.js';
   import { post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
-  let { kind, title, placeholder, emptyText, colors = false, noun = 'uso' } = $props();
+  let { kind, title, placeholder, emptyText, colors = false, noun = 'uso', groups = null } = $props();
+  let group = $state(groups ? Object.keys(groups)[0] : '');
+  let groupOpts = $derived(groups ? Object.entries(groups).map(([k, v]) => ({ value: k, label: v })) : []);
   let items = $derived(cat[kind]);
   let name = $state('');
   let color = $state(PALETTE[0]);
@@ -14,7 +17,7 @@
   async function add(e) {
     e.preventDefault();
     if (!name.trim()) return;
-    try { await post(`/catalog/${kind}`, colors ? { name, color } : { name }); name = ''; await loadCatalog(); }
+    try { await post(`/catalog/${kind}`, { name, ...(colors ? { color } : {}), ...(groups ? { grp: group } : {}) }); name = ''; await loadCatalog(); }
     catch (ex) { toast(ex.message, 'err'); }
   }
   async function rename(it, value) {
@@ -54,6 +57,7 @@
           </span>
         {/if}
         <input class="nm" value={it.name} aria-label="Nombre" onblur={(e) => rename(it, e.target.value)} onkeydown={(e) => e.key === 'Enter' && e.target.blur()} />
+        {#if groups}<span class="grp"><Select size="sm" value={it.grp} options={groupOpts} label="Grupo" onchange={async (g) => { await api('PATCH', `/catalog/${kind}/${it.id}`, { grp: g }); await loadCatalog(); }} /></span>{/if}
         <span class="use mono" class:zero={!it.uses}>{it.uses ? `${it.uses} ${noun}${it.uses > 1 ? 's' : ''}` : 'sin uso'}</span>
         <span class="acts">
           <button class="icon-btn" disabled={i === 0} onclick={() => move(i, -1)} aria-label="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 15l6-6 6 6" /></svg></button>
@@ -73,13 +77,15 @@
       </span>
     {/if}
     <input class="input sm" bind:value={name} {placeholder} aria-label="Nuevo elemento" />
+    {#if groups}<span class="grp"><Select size="sm" bind:value={group} options={groupOpts} label="Grupo" /></span>{/if}
     <button class="btn sm" disabled={!name.trim()}><Icon name="plus" size={14} width={2.4} />Agregar</button>
   </form>
 </section>
 
 <style>
   .box { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; height: 100%; }
-  .use { flex: none; font-size: 11.5px; color: var(--tx-3); padding: 3px 8px; border-radius: 6px; background: #1a1a20; }
+  .grp { width: 150px; flex: none; }
+  .use { flex: none; width: 92px; text-align: center; font-size: 11.5px; color: var(--tx-3); padding: 3px 8px; border-radius: 6px; background: #1a1a20; }
   .use.zero { color: var(--tx-4); background: none; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; flex: 1; }
   li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed #24242a; }

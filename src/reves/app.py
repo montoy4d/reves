@@ -176,6 +176,7 @@ def create_app(
 
     app.include_router(api_projects.router(session))
     app.include_router(api_projects.catalog_router(session))
+    app.include_router(api_projects.bounty_router(session))
 
     # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")

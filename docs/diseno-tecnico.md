@@ -152,8 +152,9 @@ settings · audit_events · portal_links (fase posterior)
 
 | Tabla | Campos principales |
 |---|---|
-| `projects` | nombre, código, tipo (cliente · laboratorio · CTF · sitio propio), servicio, etapa, empresa y contacto, contacto de emergencia, fechas de inicio, fin y entrega del informe, re-test opcional con sus días de gracia, notas, archivado |
+| `projects` | nombre, código, tipo (cliente · bug bounty · práctica, y la práctica en laboratorio · CTF · entorno propio), plataforma, datos del programa (BBP/VDP, público/privado, enlace), datos de práctica (dificultad, sistema, flags, equipo, posición), servicio, etapa, empresa y contacto, contacto de emergencia, fechas de inicio, fin y entrega del informe, re-test opcional con sus días de gracia, notas, archivado |
 | `stage_events` | proyecto, etapa y fecha en que se entró a ella |
+| `bb_reports` | reportes de bug bounty: título, activo, debilidad, severidad, CVSS, ID y enlace en la plataforma, estado, duplicado de, fecha de envío, recompensa, moneda, pago |
 | `scope_rules` | proyecto, condiciones de la prueba y lo que no está permitido |
 | `scope_items` | proyecto, tipo (dominio · URL · IP · rango · API · otro), valor, dentro o fuera del alcance, notas |
 | `documents` | proyecto, tipo (NDA · propuesta · alcance · carta de autorización · anexo · otro), título, archivo opcional, estado (borrador · enviado · firmado · aceptado · adjunto), fecha, vigencia |

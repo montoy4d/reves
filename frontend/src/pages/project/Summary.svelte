@@ -1,9 +1,9 @@
 <script>
   import Icon from '../../lib/Icon.svelte';
   import Upcoming from '../../lib/Upcoming.svelte';
-  import { STAGES } from '../../lib/labels.js';
+  import { stageLabel, money } from '../../lib/labels.js';
   import { fdate } from '../../lib/fmt.js';
-  import { post } from '../../lib/api.js';
+  import { post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
   let { project: p, onchange } = $props();
@@ -20,7 +20,7 @@
     try {
       const np = await post(`/projects/${p.id}/stage`, { stage });
       onchange(np);
-      toast(`Etapa: ${STAGES[stage]}.`);
+      toast(`Etapa: ${stageLabel(p, stage)}.`);
     } catch (e) { err = e.message; } finally { busy = false; }
   }
 
@@ -38,9 +38,19 @@
     ['Empresa', p.company], ['Contacto', [p.contact_name, p.contact_role].filter(Boolean).join(' · ')],
     ['Correo', p.contact_email], ['Teléfono', p.contact_phone], ['Emergencia', p.emergency],
   ]);
+  async function flag(k) {
+    try { const np = await api('PATCH', `/projects/${p.id}`, { [k]: !p[k] }); onchange(np); } catch (e) { toast(e.message, 'err'); }
+  }
+  let card = $derived(p.kind === 'bugbounty' ? 'programa' : p.practice_type === 'laboratorio' ? 'maquina' : p.practice_type === 'ctf' ? 'evento' : isClient ? 'cliente' : null);
+  let program = $derived(p.kind === 'bugbounty' ? [
+    ['Plataforma', p.platform], ['Tipo', p.program_type === 'vdp' ? 'VDP · sin recompensa' : 'BBP · con recompensa'],
+    ['Visibilidad', p.program_private ? 'Privado' : 'Público'],
+  ] : []);
+  let machine = $derived([['Plataforma', p.platform], ['Dificultad', p.difficulty], ['Sistema', p.os_name]]);
+  let event = $derived([['Plataforma o evento', p.platform], ['Equipo', p.team], ['Posición final', p.ranking]]);
   let dates = $derived([
     [isClient ? 'Inicio de las pruebas' : 'Inicio', p.start_date],
-    [isClient ? 'Fin de las pruebas' : 'Fin', p.end_date],
+    [isClient ? 'Fin de las pruebas' : p.kind === 'bugbounty' ? 'Fin del programa' : 'Fin', p.end_date],
     ...(isClient ? [['Entrega del informe', p.report_date]] : []),
     ...(isClient && p.retest_enabled ? [[`Límite del re-test (${p.retest_days} días)`, retestLimit]] : []),
   ]);
@@ -48,17 +58,17 @@
 
 <section class="card stagecard">
   <div class="sec-title">
-    <h2>Etapa actual: <span class="cur">{STAGES[p.stage]}</span></h2>
+    <h2>Etapa actual: <span class="cur">{stageLabel(p, p.stage)}</span></h2>
     <div class="acts">
-      {#if prev}<button class="btn ghost sm" disabled={busy} onclick={() => go(prev)}><Icon name="back" size={15} />{STAGES[prev]}</button>{/if}
-      {#if next}<button class="btn sm" disabled={busy || (needsDocs && p.blockers.length > 0)} onclick={() => go(next)}>Pasar a {STAGES[next]}<Icon name="arrow" size={15} /></button>{/if}
+      {#if prev}<button class="btn ghost sm" disabled={busy} onclick={() => go(prev)}><Icon name="back" size={15} />{stageLabel(p, prev)}</button>{/if}
+      {#if next}<button class="btn sm" disabled={busy || (needsDocs && p.blockers.length > 0)} onclick={() => go(next)}>Pasar a {stageLabel(p, next)}<Icon name="arrow" size={15} /></button>{/if}
     </div>
   </div>
   <ol class="track" style="--n:{p.stages.length}">
     {#each p.stages as s, i}
       <li class:done={i < idx} class:now={i === idx}>
         <span class="dot">{i < idx ? '✓' : String(i + 1).padStart(2, '0')}</span>
-        <b>{STAGES[s]}</b>
+        <b>{stageLabel(p, s)}</b>
         <small class="mono">{p.stage_dates[s] && i <= idx ? fdate(p.stage_dates[s], { year: false }) : '—'}</small>
       </li>
     {/each}
@@ -72,18 +82,51 @@
   {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
 </section>
 
-<div class="cols" class:lab={!isClient}>
-  {#if isClient}
+<div class="cols" class:two={!card}>
+  {#if card === 'cliente'}
     <section class="card box">
       <div class="sec-title"><h2>Cliente <small>· {person ? 'persona natural' : 'empresa'}</small></h2><Icon name={person ? 'user' : 'briefcase'} size={16} stroke="#8b8b94" /></div>
       <dl>{#each info as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>
     </section>
+  {:else if card === 'programa'}
+    <section class="card box">
+      <div class="sec-title"><h2>Programa</h2><Icon name="bug" size={16} stroke="#8b8b94" /></div>
+      <dl>{#each program as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}
+        <div><dt>Enlace</dt><dd>{#if p.program_url}<a class="ext" href={p.program_url} target="_blank" rel="noopener noreferrer">Abrir<Icon name="external" size={13} /></a>{:else}—{/if}</dd></div></dl>
+    </section>
+    <section class="card box">
+      <div class="sec-title"><h2>Resultados</h2><Icon name="trophy" size={16} stroke="#8b8b94" /></div>
+      <div class="kpis">
+        <div><b class="mono">{p.bounty.total}</b><span>enviados</span></div>
+        <div><b class="mono ok">{p.bounty.valid}</b><span>válidos</span></div>
+        <div><b class="mono">{p.bounty.duplicates}</b><span>duplicados</span></div>
+        <div><b class="mono">{p.bounty.acceptance ?? '—'}{p.bounty.acceptance != null ? '%' : ''}</b><span>aceptación</span></div>
+      </div>
+      <dl><div><dt>Cobrado</dt><dd class="mono ok">{money(p.bounty.earned)}</dd></div><div><dt>Por cobrar</dt><dd class="mono">{money(p.bounty.to_collect)}</dd></div></dl>
+      <a class="more" href="#/proyectos/{p.id}/reportes">Ver reportes →</a>
+    </section>
+  {:else if card === 'maquina'}
+    <section class="card box">
+      <div class="sec-title"><h2>Máquina</h2><Icon name="server" size={16} stroke="#8b8b94" /></div>
+      <dl>{#each machine as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>
+      <div class="flags">
+        <button class:got={p.flag_user} onclick={() => flag('flag_user')}><Icon name="flag" size={15} />user<span>{p.flag_user ? 'obtenida' : 'pendiente'}</span></button>
+        <button class:got={p.flag_root} onclick={() => flag('flag_root')}><Icon name="flag" size={15} />root<span>{p.flag_root ? 'obtenida' : 'pendiente'}</span></button>
+      </div>
+    </section>
+  {:else if card === 'evento'}
+    <section class="card box">
+      <div class="sec-title"><h2>Evento</h2><Icon name="trophy" size={16} stroke="#8b8b94" /></div>
+      <dl>{#each event as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>
+    </section>
   {/if}
-  <section class="card box">
-    <div class="sec-title"><h2>Fechas clave</h2><Icon name="calendar" size={16} stroke="#8b8b94" /></div>
-    <dl>{#each dates as [k, v]}<div><dt>{k}</dt><dd class="mono">{fdate(v)}</dd></div>{/each}</dl>
-    {#if isClient && !p.retest_enabled}<p class="muted sm">Este proyecto no incluye re-test.</p>{/if}
-  </section>
+  {#if p.kind !== 'bugbounty'}
+    <section class="card box">
+      <div class="sec-title"><h2>Fechas clave</h2><Icon name="calendar" size={16} stroke="#8b8b94" /></div>
+      <dl>{#each dates as [k, v]}<div><dt>{k}</dt><dd class="mono">{fdate(v)}</dd></div>{/each}</dl>
+      {#if isClient && !p.retest_enabled}<p class="muted sm">Este proyecto no incluye re-test.</p>{/if}
+    </section>
+  {/if}
   <Upcoming items={p.upcoming} showProject={false} empty="Sin fechas próximas para este proyecto." />
 </div>
 
@@ -111,7 +154,23 @@
   .block b { color: #f6d3a8; }
   .block a { color: #fff; font-weight: 600; margin-left: 4px; }
   .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
-  .cols.lab { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpis div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 10px; background: #101014; border: 1px solid var(--line); }
+  .kpis b { font-size: 20px; font-weight: 600; }
+  .kpis span { font-size: 11.5px; color: var(--tx-4); }
+  .ok { color: #3fbf86; }
+  .more { margin-top: auto; align-self: flex-end; font-size: 13px; color: var(--tx-3); }
+  .more:hover { color: #fff; }
+  .ext { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
+  .ext:hover { color: var(--red-2); }
+  .flags { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 6px; }
+  .flags button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px dashed #2c2c33; background: #101014;
+    font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--tx-3); cursor: pointer; transition: all .15s; }
+  .flags button span { margin-left: auto; font-family: var(--sans); font-weight: 400; font-size: 11.5px; color: var(--tx-4); }
+  .flags button:hover { border-color: #3a3a42; color: #fff; }
+  .flags button.got { border-style: solid; border-color: rgba(63, 191, 134, .45); background: rgba(63, 191, 134, .08); color: #3fbf86; }
+  .flags button.got span { color: #3fbf86; }
   .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
   dl { margin: 0; display: flex; flex-direction: column; }
   dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px dashed #24242a; font-size: 13.5px; }
@@ -120,5 +179,5 @@
   dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
   .sm { font-size: 12.5px; margin: 0; }
   .desc { margin: 0; white-space: pre-wrap; color: #c9c9cf; font-size: 14px; }
-  @media (max-width: 1100px) { .cols, .cols.lab { grid-template-columns: 1fr; } .track b { font-size: 11.5px; } }
+  @media (max-width: 1100px) { .cols, .cols.two { grid-template-columns: 1fr; } .track b { font-size: 11.5px; } }
 </style>

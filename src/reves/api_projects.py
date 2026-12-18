@@ -13,6 +13,17 @@ from reves.vault import Vault
 
 class ProjectIn(BaseModel):
     kind: str | None = None
+    practice_type: str | None = None
+    platform: str | None = None
+    program_url: str | None = None
+    program_type: str | None = None
+    program_private: bool | None = None
+    difficulty: str | None = None
+    os_name: str | None = None
+    flag_user: bool | None = None
+    flag_root: bool | None = None
+    team: str | None = None
+    ranking: str | None = None
     code: str | None = None
     name: str | None = None
     service: str | None = None
@@ -76,6 +87,7 @@ def router(session) -> APIRouter:
     def update_project(pid: str, body: ProjectIn, v: Vault = Depends(session)):
         data = body.model_dump(exclude_unset=True)
         data.pop("kind", None)
+        data.pop("practice_type", None)
         return projects.update(v, pid, data)
 
     @r.delete("/projects/{pid}")
@@ -204,6 +216,49 @@ def catalog_router(session) -> APIRouter:
     @r.delete("/{kind}/{item_id}")
     def remove(kind: str, item_id: str, v: Vault = Depends(session)):
         catalog.delete(v, kind, item_id)
+        return {"ok": True}
+
+    return r
+
+
+class ReportIn(BaseModel):
+    title: str | None = None
+    asset: str | None = None
+    weakness: str | None = None
+    severity: str | None = None
+    cvss: str | None = None
+    report_ref: str | None = None
+    report_url: str | None = None
+    status: str | None = None
+    duplicate_of: str | None = None
+    submitted_at: str | None = None
+    bounty: float | None = None
+    currency: str | None = None
+    paid: bool | None = None
+    paid_at: str | None = None
+    notes: str | None = None
+
+
+def bounty_router(session) -> APIRouter:
+    from reves import bounty
+
+    r = APIRouter(prefix="/api/projects/{pid}/reports")
+
+    @r.get("")
+    def list_reports(pid: str, v: Vault = Depends(session)):
+        return {"items": bounty.list_reports(v, pid)}
+
+    @r.post("")
+    def add_report(pid: str, body: ReportIn, v: Vault = Depends(session)):
+        return bounty.save(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.patch("/{rid}")
+    def edit_report(pid: str, rid: str, body: ReportIn, v: Vault = Depends(session)):
+        return bounty.save(v, pid, body.model_dump(exclude_unset=True), rid)
+
+    @r.delete("/{rid}")
+    def del_report(pid: str, rid: str, v: Vault = Depends(session)):
+        bounty.delete(v, pid, rid)
         return {"ok": True}
 
     return r

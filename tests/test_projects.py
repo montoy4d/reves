@@ -31,8 +31,8 @@ def test_create_and_list(client):
     assert p["stage"] == "contacto"
     assert p["code"].endswith("-001")
     assert p["retest_enabled"] is True and p["retest_days"] == 30
-    lab = new_project(client, kind="laboratorio", name="HTB máquina")
-    assert lab["stages"] == ["ejecucion", "informe", "cierre"]
+    lab = new_project(client, kind="practica", practice_type="laboratorio", name="HTB máquina")
+    assert lab["stages"] == ["reconocimiento", "explotacion", "escalada", "cierre"]
     assert lab["retest_enabled"] is False
     items = client.get("/api/projects").json()["items"]
     assert {i["name"] for i in items} == {"Plataforma de reservas", "HTB máquina"}
@@ -187,6 +187,7 @@ def test_migration_makes_backup_first(client, vault):
     vault.close()
     con = rdb.open_db(vault.db_path, key)
     for t in (
+        "bb_reports",
         "catalog",
         "documents",
         "files",
@@ -294,3 +295,109 @@ def test_natural_person_client(client):
         ).status_code
         == 400
     )
+
+
+def test_flows_are_distinct(client):
+    create(client)
+    bb = new_project(
+        client, kind="bugbounty", name="Programa", platform="HackerOne", program_type="bbp"
+    )
+    assert bb["stages"] == ["reconocimiento", "pruebas", "reportes", "cierre"]
+    assert bb["blockers"] == [] and bb["bounty"]["total"] == 0
+    ctf = new_project(client, kind="practica", practice_type="ctf", name="picoCTF", team="0xRojo")
+    assert ctf["stages"][1] == "competencia" and ctf["team"] == "0xRojo"
+    env = new_project(client, kind="practica", practice_type="entorno", name="Homelab")
+    assert env["stages"][2] == "remediacion"
+    assert client.post("/api/projects", json={"kind": "practica", "name": "x"}).status_code == 400
+    assert (
+        client.post(
+            "/api/projects", json={"kind": "bugbounty", "name": "x", "program_type": "zzz"}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/api/projects", json={"kind": "bugbounty", "name": "x", "program_url": "ftp://x"}
+        ).status_code
+        == 400
+    )
+    # Un bug bounty no exige documentos para avanzar
+    assert (
+        client.post(f"/api/projects/{bb['id']}/stage", json={"stage": "pruebas"}).status_code == 200
+    )
+
+
+def test_bounty_reports_and_stats(client):
+    create(client)
+    pid = new_project(client, kind="bugbounty", name="Programa")["id"]
+    base = f"/api/projects/{pid}/reports"
+    a = client.post(
+        base,
+        json={
+            "title": "IDOR en facturas",
+            "severity": "alta",
+            "status": "triaged",
+            "bounty": 750,
+            "currency": "usd",
+        },
+    ).json()
+    assert a["currency"] == "USD"
+    client.post(
+        base, json={"title": "XSS reflejado", "status": "duplicado", "duplicate_of": "#1234"}
+    )
+    client.post(base, json={"title": "Fuga de versión", "status": "informativo"})
+    client.post(base, json={"title": "SSRF", "status": "enviado"})
+    client.post(base, json={"title": "Borrador", "status": "borrador"})
+    client.patch(f"{base}/{a['id']}", json={"paid": True, "paid_at": "2026-12-01"})
+    st = client.get(f"/api/projects/{pid}").json()["bounty"]
+    assert st["total"] == 4 and st["drafts"] == 1 and st["valid"] == 1 and st["duplicates"] == 1
+    assert st["pending"] == 1 and st["acceptance"] == 33 and st["earned"] == {"USD": 750.0}
+    assert client.post(base, json={"title": "x", "status": "pagado"}).status_code == 400
+    assert client.post(base, json={"title": "x", "bounty": -1}).status_code == 400
+    other = new_project(client, name="Cliente")["id"]
+    assert client.get(f"/api/projects/{other}/reports").status_code == 400
+    assert client.delete(f"{base}/{a['id']}").status_code == 200
+
+
+def test_old_kinds_migrate_to_practice(client, vault):
+    from reves import db as rdb
+
+    from .conftest import PASSWORD
+
+    create(client)
+    pid = new_project(client, kind="practica", practice_type="laboratorio", name="Lab")["id"]
+    client.post(f"/api/projects/{pid}/stage", json={"stage": "explotacion"})
+    key = bytes(vault._dek)
+    vault.close()
+    con = rdb.open_db(vault.db_path, key)
+    # Volver al esquema 4: tipo antiguo y etapa antigua
+    con.execute("UPDATE projects SET kind = 'laboratorio', practice_type = '', stage = 'ejecucion'")
+    con.execute("UPDATE stage_events SET stage = 'ejecucion' WHERE stage = 'explotacion'")
+    con.execute("DROP TABLE bb_reports")
+    con.execute("DELETE FROM catalog WHERE kind = 'platform'")
+    for col in (
+        "practice_type",
+        "platform",
+        "program_url",
+        "program_type",
+        "program_private",
+        "difficulty",
+        "os_name",
+        "flag_user",
+        "flag_root",
+        "team",
+        "ranking",
+    ):
+        con.execute(f"ALTER TABLE projects DROP COLUMN {col}")
+    con.execute("PRAGMA user_version = 4")
+    con.close()
+    assert client.post("/api/vault/unlock", json={"password": PASSWORD}).status_code == 200
+    client.headers["X-Reves-CSRF"] = client.get("/api/vault/status").json()["csrf"]
+    p = client.get(f"/api/projects/{pid}").json()
+    assert (
+        p["kind"] == "practica"
+        and p["practice_type"] == "laboratorio"
+        and p["stage"] == "explotacion"
+    )
+    assert "explotacion" in p["stage_dates"]
+    assert any(i["name"] == "Hack The Box" for i in client.get("/api/catalog").json()["platform"])
