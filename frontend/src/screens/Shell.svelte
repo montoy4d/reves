@@ -5,6 +5,7 @@
   import Projects from '../pages/Projects.svelte';
   import ProjectView from '../pages/project/ProjectView.svelte';
   import Catalogs from '../pages/Catalogs.svelte';
+  import Notes from '../pages/Notes.svelte';
   import Templates from '../pages/Templates.svelte';
   import Settings from '../pages/Settings.svelte';
   import { loadCatalog } from '../lib/catalog.svelte.js';
@@ -12,6 +13,7 @@
   let { route, onlock, status } = $props();
   const nav = [
     { id: 'proyectos', label: 'Proyectos', icon: 'folder' },
+    { id: 'notas', label: 'Notas', icon: 'note' },
     { id: 'catalogos', label: 'Catálogos', icon: 'tags' },
     { id: 'plantillas', label: 'Plantillas', icon: 'template' },
     { id: 'ajustes', label: 'Ajustes', icon: 'gear' },
@@ -55,6 +57,7 @@
   </aside>
   <main>
     {#if section === 'plantillas'}<Templates />
+    {:else if section === 'notas'}<Notes />
     {:else if section === 'catalogos'}<Catalogs tab={route[1] || 'servicios'} />
     {:else if section === 'ajustes'}<Settings tab={route[1] || 'seguridad'} {status} />
     {:else if route[1]}{#key route[1]}<ProjectView id={route[1]} tab={route[2] || 'resumen'} />{/key}

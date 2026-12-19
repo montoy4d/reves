@@ -262,3 +262,153 @@ def bounty_router(session) -> APIRouter:
         return {"ok": True}
 
     return r
+
+
+class NoteIn(BaseModel):
+    title: str | None = None
+    body: str | None = None
+    pinned: bool | None = None
+
+
+class IpIn(BaseModel):
+    ip: str
+    label: str = ""
+
+
+class LogIn(BaseModel):
+    ts: str | None = None
+    source_ip: str | None = None
+    target: str | None = None
+    tool: str | None = None
+    activity: str | None = None
+    result: str | None = None
+
+
+def notes_router(session) -> APIRouter:
+    from fastapi.responses import Response
+
+    from reves import notes
+
+    r = APIRouter(prefix="/api")
+
+    @r.get("/notes")
+    def general_notes(v: Vault = Depends(session)):
+        return {"items": notes.list_notes(v, None)}
+
+    @r.post("/notes")
+    def new_general(body: NoteIn, v: Vault = Depends(session)):
+        return notes.create(v, None, body.model_dump(exclude_unset=True))
+
+    @r.get("/projects/{pid}/notes")
+    def project_notes(pid: str, kind: str = "nota", v: Vault = Depends(session)):
+        return {"items": notes.list_notes(v, pid, kind)}
+
+    @r.post("/projects/{pid}/notes")
+    def new_project_note(pid: str, body: NoteIn, kind: str = "nota", v: Vault = Depends(session)):
+        return notes.create(v, pid, body.model_dump(exclude_unset=True), kind)
+
+    @r.get("/notes/{nid}")
+    def get_note(nid: str, v: Vault = Depends(session)):
+        return notes.get(v, nid)
+
+    @r.patch("/notes/{nid}")
+    def edit_note(nid: str, body: NoteIn, v: Vault = Depends(session)):
+        return notes.update(v, nid, body.model_dump(exclude_unset=True))
+
+    @r.delete("/notes/{nid}")
+    def del_note(nid: str, v: Vault = Depends(session)):
+        notes.delete(v, nid)
+        return {"ok": True}
+
+    @r.post("/notes/{nid}/assets")
+    async def add_asset(
+        nid: str,
+        request: Request,
+        name: str = Query(..., max_length=255),
+        v: Vault = Depends(session),
+    ):
+        return await notes.add_asset(v, nid, name, request.stream())
+
+    @r.get("/notes/{nid}/export")
+    def export_note(nid: str, v: Vault = Depends(session)):
+        slug, data = notes.export_zip(v, nid)
+        return Response(
+            data,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{slug}.zip"'},
+        )
+
+    @r.get("/files/{fid}")
+    def inline_file(fid: str, v: Vault = Depends(session)):
+        # Solo imágenes insertadas en notas se muestran en línea; nunca SVG ni HTML.
+        if not notes.is_inline_asset(v, fid):
+            raise projects.ProjectError("Archivo no encontrado.", 404)
+        meta = files.get_meta(v, fid)
+        if meta["mime"] not in notes.IMAGE_MIMES:
+            raise projects.ProjectError("Archivo no encontrado.", 404)
+        return Response(
+            b"".join(files.read_stream(v, fid)),
+            media_type=meta["mime"],
+            headers={
+                "Content-Security-Policy": "default-src 'none'; sandbox",
+                "Cache-Control": "private, max-age=3600",
+            },
+        )
+
+    return r
+
+
+def logbook_router(session) -> APIRouter:
+    from fastapi.responses import Response
+
+    from reves import logbook
+
+    r = APIRouter(prefix="/api/projects/{pid}/log")
+
+    @r.get("")
+    def entries(pid: str, v: Vault = Depends(session)):
+        return {**logbook.entries(v, pid), "ips": logbook.ips(v, pid)}
+
+    @r.post("")
+    def add(pid: str, body: LogIn, v: Vault = Depends(session)):
+        return logbook.add(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.get("/check")
+    def check(pid: str, target: str = Query("", max_length=300), v: Vault = Depends(session)):
+        return {"state": logbook.check(v, pid, target)}
+
+    @r.get("/export.csv")
+    def export(pid: str, v: Vault = Depends(session)):
+        return Response(
+            logbook.export_csv(v, pid),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="bitacora.csv"'},
+        )
+
+    @r.post("/ips")
+    def add_ip(pid: str, body: IpIn, v: Vault = Depends(session)):
+        return logbook.add_ip(v, pid, body.ip, body.label)
+
+    @r.delete("/ips/{iid}")
+    def del_ip(pid: str, iid: str, v: Vault = Depends(session)):
+        logbook.delete_ip(v, pid, iid)
+        return {"ok": True}
+
+    @r.post("/session/start")
+    def start(pid: str, v: Vault = Depends(session)):
+        return logbook.start_session(v, pid)
+
+    @r.post("/session/end")
+    def end(pid: str, v: Vault = Depends(session)):
+        return {"session": logbook.end_session(v, pid)}
+
+    @r.patch("/{eid}")
+    def edit(pid: str, eid: str, body: LogIn, v: Vault = Depends(session)):
+        return logbook.update(v, pid, eid, body.model_dump(exclude_unset=True))
+
+    @r.delete("/{eid}")
+    def remove(pid: str, eid: str, v: Vault = Depends(session)):
+        logbook.delete(v, pid, eid)
+        return {"ok": True}
+
+    return r

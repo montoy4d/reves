@@ -55,6 +55,13 @@
     coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
     send: '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    note: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/>',
+    pin2: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v8"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>',
     terminal: '<path d="M4 17l6-5-6-5M12 19h8"/>',
   };
 </script>

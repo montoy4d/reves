@@ -6,6 +6,8 @@
   import Documents from './Documents.svelte';
   import Modal from '../../lib/Modal.svelte';
   import Reports from './Reports.svelte';
+  import Logbook from './Logbook.svelte';
+  import NotesPanel from '../../lib/NotesPanel.svelte';
   import { kindOf, tagStyle } from '../../lib/labels.js';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
@@ -28,11 +30,11 @@
     if (!p) return [];
     const soon = (id, label) => ({ id, label, soon: true });
     if (p.kind === 'cliente') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'documentos', label: 'Documentos' },
-      soon('bitacora', 'Bitácora'), soon('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'), soon('informe', 'Informe')];
+      { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'), soon('informe', 'Informe')];
     if (p.kind === 'bugbounty') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'reportes', label: 'Reportes' },
-      soon('bitacora', 'Bitácora'), soon('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
-    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' },
-      soon('notas', 'Notas'), soon('bitacora', 'Bitácora'), soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
+      { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
+    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'notas', label: 'Notas' },
+      soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
       soon('informe', p.practice_type === 'entorno' ? 'Informe' : 'Write-up')];
   });
   let k = $derived(p ? kindOf(p) : null);
@@ -85,6 +87,9 @@
   {#if tab === 'alcance'}<Scope project={p} onchange={load} />
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
   {:else if tab === 'reportes' && p.kind === 'bugbounty'}<Reports project={p} onchange={load} />
+  {:else if tab === 'bitacora' && p.kind !== 'practica'}<Logbook project={p} />
+  {:else if tab === 'notas'}<NotesPanel pid={p.id} emptyTitle="Sin notas en este proyecto"
+    emptyText="Tu cuaderno de trabajo: salida de herramientas, ideas, payloads, capturas y GIFs. Es opcional: úsalo solo si te sirve." />
   {:else}<Summary project={p} onchange={(np) => (np ? (p = { ...p, ...np }) : load())} />{/if}
 {/if}
 

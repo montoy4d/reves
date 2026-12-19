@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -195,6 +195,50 @@ MIGRATIONS: dict[int, str] = {
         ('portswigger', 'platform', 'PortSwigger Academy', 'practica', 8),
         ('picoctf', 'platform', 'picoCTF', 'practica', 9),
         ('vulnhub', 'platform', 'VulnHub', 'practica', 10)
+    """,
+    6: """
+    CREATE TABLE notes (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL DEFAULT 'nota',
+        title       TEXT NOT NULL,
+        body        TEXT NOT NULL DEFAULT '',
+        pinned      INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+    );
+    CREATE INDEX ix_notes_project ON notes(project_id);
+    CREATE TABLE note_assets (
+        file_id  TEXT PRIMARY KEY REFERENCES files(id),
+        note_id  TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE
+    );
+    CREATE TABLE log_ips (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        ip          TEXT NOT NULL,
+        label       TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE log_sessions (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        started_at  TEXT NOT NULL,
+        ended_at    TEXT
+    );
+    CREATE TABLE log_entries (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        session_id  TEXT REFERENCES log_sessions(id) ON DELETE SET NULL,
+        ts          TEXT NOT NULL,
+        source_ip   TEXT NOT NULL DEFAULT '',
+        target      TEXT NOT NULL DEFAULT '',
+        tool        TEXT NOT NULL DEFAULT '',
+        activity    TEXT NOT NULL,
+        result      TEXT NOT NULL DEFAULT '',
+        scope_state TEXT NOT NULL DEFAULT '',
+        edited      INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL
+    );
+    CREATE INDEX ix_log_project ON log_entries(project_id, ts)
     """,
 }
 

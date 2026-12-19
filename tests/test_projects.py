@@ -187,6 +187,11 @@ def test_migration_makes_backup_first(client, vault):
     vault.close()
     con = rdb.open_db(vault.db_path, key)
     for t in (
+        "note_assets",
+        "notes",
+        "log_entries",
+        "log_sessions",
+        "log_ips",
         "bb_reports",
         "catalog",
         "documents",
@@ -373,7 +378,8 @@ def test_old_kinds_migrate_to_practice(client, vault):
     # Volver al esquema 4: tipo antiguo y etapa antigua
     con.execute("UPDATE projects SET kind = 'laboratorio', practice_type = '', stage = 'ejecucion'")
     con.execute("UPDATE stage_events SET stage = 'ejecucion' WHERE stage = 'explotacion'")
-    con.execute("DROP TABLE bb_reports")
+    for t in ("note_assets", "notes", "log_entries", "log_sessions", "log_ips", "bb_reports"):
+        con.execute(f"DROP TABLE {t}")
     con.execute("DELETE FROM catalog WHERE kind = 'platform'")
     for col in (
         "practice_type",

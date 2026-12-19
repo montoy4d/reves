@@ -132,6 +132,9 @@ def create_app(
                         return JSONResponse({"detail": "Sesión no válida."}, 403)
         response = await call_next(request)
         for name, value in SECURITY_HEADERS.items():
+            # Una respuesta puede traer una política más estricta (imágenes de notas).
+            if name == "Content-Security-Policy" and name.lower() in response.headers:
+                continue
             response.headers[name] = value
         if path.startswith("/api/") or path == "/":
             response.headers["Cache-Control"] = "no-store"
@@ -177,6 +180,8 @@ def create_app(
     app.include_router(api_projects.router(session))
     app.include_router(api_projects.catalog_router(session))
     app.include_router(api_projects.bounty_router(session))
+    app.include_router(api_projects.notes_router(session))
+    app.include_router(api_projects.logbook_router(session))
 
     # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")
