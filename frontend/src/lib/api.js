@@ -71,7 +71,8 @@ export async function download(path, fallbackName = 'archivo') {
   const res = await api('GET', path, undefined, { raw: true });
   const cd = res.headers.get('content-disposition') || '';
   const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
-  const name = m ? decodeURIComponent(m[1]) : fallbackName;
+  const q = /filename="([^"]+)"/.exec(cd);
+  const name = m ? decodeURIComponent(m[1]) : q ? q[1] : fallbackName;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await res.blob());
   a.download = name;

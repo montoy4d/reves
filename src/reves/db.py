@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -382,6 +382,10 @@ MIGRATIONS: dict[int, str] = {
     UPDATE catalog SET color = '#c2946a' WHERE lower(color) = '#ff8a3d';
     UPDATE catalog SET color = '#c0767c' WHERE lower(color) = '#e0343f';
     UPDATE catalog SET color = '#8d8d96' WHERE lower(color) = '#a5a5ad'
+    """,
+    9: """
+    ALTER TABLE notes ADD COLUMN challenge_id TEXT REFERENCES challenges(id) ON DELETE CASCADE;
+    ALTER TABLE bb_reports ADD COLUMN body TEXT NOT NULL DEFAULT ''
     """,
 }
 

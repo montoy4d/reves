@@ -194,3 +194,48 @@ def test_service_profile_and_extra(client):
     n = client.post("/api/notes", json={"title": "c"}).json()
     assert client.patch(f"/api/notes/{n['id']}", json={"color": "verde"}).json()["color"] == "verde"
     assert client.patch(f"/api/notes/{n['id']}", json={"color": "#fff"}).status_code == 400
+
+
+def test_writeups_per_challenge_and_combined(client):
+    from .test_projects import new_project
+
+    create(client)
+    lab = new_project(client, kind="practica", practice_type="laboratorio", name="Lab")
+    w1 = client.post(f"/api/projects/{lab['id']}/notes?kind=writeup", json={"title": "W"}).json()
+    w2 = client.post(f"/api/projects/{lab['id']}/notes?kind=writeup", json={"title": "X"}).json()
+    assert w1["id"] == w2["id"]  # uno solo por proyecto
+
+    ctf = new_project(client, kind="practica", practice_type="ctf", name="Evento")
+    base = f"/api/projects/{ctf['id']}"
+    c = client.post(f"{base}/challenges", json={"name": "Login", "category": "web"}).json()
+    ev = client.post(
+        f"{base}/notes?kind=writeup", json={"title": "General", "body": "# Resumen\nok"}
+    )
+    ch = client.post(
+        f"{base}/notes?kind=writeup",
+        json={"title": "Login", "body": "# Solución\nsqli", "challenge_id": c["id"]},
+    ).json()
+    assert ev.status_code == 200 and ch["challenge_id"] == c["id"]
+    bad = client.post(f"{base}/notes?kind=writeup", json={"challenge_id": "nope"})
+    assert bad.status_code == 404
+    doc = client.get(f"{base}/writeups/document").json()
+    md = doc["markdown"]
+    assert md.index("## Resumen") < md.index("## Login · Web") and "### Solución" in md
+    z = zipfile.ZipFile(io.BytesIO(client.get(f"{base}/writeups/export").content))
+    assert "writeup.md" in z.namelist()
+    items = client.get(f"{base}/notes?kind=writeup").json()["items"]
+    assert len(items) == 2
+    # Al borrar el reto se borra su write-up
+    client.delete(f"{base}/challenges/{c['id']}")
+    assert len(client.get(f"{base}/notes?kind=writeup").json()["items"]) == 1
+
+
+def test_bounty_report_body(client):
+    from .test_projects import new_project
+
+    create(client)
+    bb = new_project(client, kind="bugbounty", name="Programa")
+    r = client.post(
+        f"/api/projects/{bb['id']}/reports", json={"title": "IDOR", "body": "## Pasos\n1. x"}
+    ).json()
+    assert r["body"].startswith("## Pasos")

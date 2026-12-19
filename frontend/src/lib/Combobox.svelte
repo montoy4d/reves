@@ -19,7 +19,7 @@
   async function key(e) {
     if (!open && e.key === 'ArrowDown') { show(); return; }
     if (!open) return;
-    if (e.key === 'Escape') { open = false; }
+    if (e.key === 'Escape' && open) { e.preventDefault(); open = false; }
     else if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(shown.length - 1, active + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(-1, active - 1); }
     else if (e.key === 'Enter' && active >= 0 && shown[active]) { e.preventDefault(); pick(shown[active]); }

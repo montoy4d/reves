@@ -181,6 +181,13 @@ def save_challenge(vault: "Vault", pid: str, data: dict, cid: str | None = None)
 
 
 def delete_challenge(vault: "Vault", pid: str, cid: str) -> None:
+    from reves import notes
+
+    with vault.conn() as con:
+        _practice(con, pid, "ctf")
+        wids = [r[0] for r in con.execute("SELECT id FROM notes WHERE challenge_id = ?", (cid,))]
+    for nid in wids:
+        notes.delete(vault, nid)
     with vault.conn() as con:
         _practice(con, pid, "ctf")
         _ch(con, pid, cid)

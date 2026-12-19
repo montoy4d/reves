@@ -70,24 +70,24 @@ export const DOC_STATUS = {
 };
 
 export const SEVERITY = {
-  critica: { label: 'Crítica', color: '#ff5a64', solid: '#b31b26' },
-  alta: { label: 'Alta', color: '#ff7a82', solid: '#c0767c' },
-  media: { label: 'Media', color: '#f09a4f', solid: '#d9731f' },
-  baja: { label: 'Baja', color: '#d9b45a', solid: '#c49a2c' },
-  informativa: { label: 'Informativa', color: '#8d8d96', solid: '#4a4a52' },
+  critica: { label: 'Crítica', color: '#d9737a', solid: '#9e3a42' },
+  alta: { label: 'Alta', color: '#c98a8e', solid: '#b8545b' },
+  media: { label: 'Media', color: '#c9a07a', solid: '#b7793f' },
+  baja: { label: 'Baja', color: '#c9b47e', solid: '#b39a52' },
+  informativa: { label: 'Informativa', color: '#9a9aa3', solid: '#4a4a52' },
 };
 
 export const BB_STATUS = {
   borrador: { label: 'Borrador', color: '#8d8d96', group: 'borrador' },
-  enviado: { label: 'Enviado', color: '#9d8cf8', group: 'abierto' },
-  mas_info: { label: 'Necesita más info', color: '#5aa9e6', group: 'abierto' },
+  enviado: { label: 'Enviado', color: '#9b8fbf', group: 'abierto' },
+  mas_info: { label: 'Necesita más info', color: '#7d9fbb', group: 'abierto' },
   triaged: { label: 'Triaged', color: '#bea27a', group: 'valido' },
-  aceptado: { label: 'Aceptado', color: '#2fb3a0', group: 'valido' },
+  aceptado: { label: 'Aceptado', color: '#6ea3a8', group: 'valido' },
   resuelto: { label: 'Resuelto', color: '#77a88d', group: 'valido' },
-  duplicado: { label: 'Duplicado', color: '#b8906a', group: 'cerrado' },
+  duplicado: { label: 'Duplicado', color: '#b39a7e', group: 'cerrado' },
   informativo: { label: 'Informativo', color: '#8b8b94', group: 'cerrado' },
-  no_aplica: { label: 'No aplica', color: '#ff6b74', group: 'cerrado' },
-  fuera_alcance: { label: 'Fuera de alcance', color: '#d0505a', group: 'cerrado' },
+  no_aplica: { label: 'No aplica', color: '#c0767c', group: 'cerrado' },
+  fuera_alcance: { label: 'Fuera de alcance', color: '#bd8070', group: 'cerrado' },
 };
 
 export const WEAKNESSES = [

@@ -11,6 +11,8 @@
   import { kindOf } from '../../lib/labels.js';
   import Tag from '../../lib/Tag.svelte';
   import Challenges from './Challenges.svelte';
+  import Writeup from './Writeup.svelte';
+  import CtfWriteups from './CtfWriteups.svelte';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -36,10 +38,10 @@
     if (p.kind === 'bugbounty') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'reportes', label: 'Reportes' },
       { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
     if (p.practice_type === 'ctf') return [{ id: 'resumen', label: 'Resumen' }, { id: 'retos', label: 'Retos' }, { id: 'notas', label: 'Notas' },
-      soon('herramientas', 'Herramientas'), soon('informe', 'Write-ups')];
+      { id: 'writeups', label: 'Write-ups' }, soon('herramientas', 'Herramientas')];
     return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'notas', label: 'Notas' },
-      soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
-      soon('informe', p.practice_type === 'entorno' ? 'Informe' : 'Write-up')];
+      { id: 'writeup', label: 'Write-up' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
+      ...(p.practice_type === 'entorno' ? [soon('informe', 'Informe')] : [])];
   });
   let k = $derived(p ? kindOf(p) : null);
 
@@ -91,6 +93,8 @@
 
   {#if tab === 'alcance' && p.practice_type !== 'ctf'}<Scope project={p} onchange={load} />
   {:else if tab === 'retos' && p.practice_type === 'ctf'}<Challenges project={p} />
+  {:else if tab === 'writeups' && p.practice_type === 'ctf'}<CtfWriteups project={p} />
+  {:else if tab === 'writeup' && p.kind === 'practica' && p.practice_type !== 'ctf'}<Writeup project={p} />
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
   {:else if tab === 'reportes' && p.kind === 'bugbounty'}<Reports project={p} onchange={load} />
   {:else if tab === 'bitacora' && p.kind !== 'practica'}<Logbook project={p} />

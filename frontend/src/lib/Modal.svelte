@@ -1,7 +1,8 @@
 <script>
   import { fade, scale } from 'svelte/transition';
   let { title, cmd = '', onclose, children, width = 560 } = $props();
-  function key(e) { if (e.key === 'Escape') onclose(); }
+  // Un menú abierto dentro del modal se cierra primero (marca el evento como atendido).
+  function key(e) { if (e.key === 'Escape' && !e.defaultPrevented) onclose(); }
 </script>
 
 <svelte:window onkeydown={key} />

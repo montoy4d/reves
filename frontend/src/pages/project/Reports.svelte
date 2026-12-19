@@ -9,6 +9,7 @@
   import { fdate } from '../../lib/fmt.js';
   import { get, post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
+  import ReportWriter from './ReportWriter.svelte';
 
   let { project: p, onchange } = $props();
   let items = $state([]);
@@ -19,6 +20,7 @@
   let err = $state('');
   let busy = $state(false);
   let confirmDel = $state(null);
+  let writing = $state(null);
 
   function load() {
     get(`/projects/${p.id}/reports`).then((d) => (items = d.items)).catch(() => {});
@@ -72,10 +74,10 @@
 </script>
 
 <div class="kpis">
-  <div class="card k"><span class="ki"><Icon name="send" size={16} stroke="#9d8cf8" /></span><div><b class="mono">{st.total}</b><span>Enviados{st.drafts ? ` · ${st.drafts} borrador${st.drafts > 1 ? 'es' : ''}` : ''}</span></div></div>
-  <div class="card k"><span class="ki"><Icon name="check" size={16} stroke="#3fbf86" /></span><div><b class="mono">{st.valid}</b><span>Válidos · {st.acceptance ?? '—'}{st.acceptance != null ? '% aceptación' : ''}</span></div></div>
-  <div class="card k"><span class="ki"><Icon name="copy" size={16} stroke="#b8906a" /></span><div><b class="mono">{st.duplicates}</b><span>Duplicados · {st.rejected} rechazados</span></div></div>
-  <div class="card k"><span class="ki"><Icon name="coin" size={16} stroke="#e8a33d" /></span><div><b class="mono">{paysBounty ? money(st.earned) : 'VDP'}</b><span>{paysBounty ? `Cobrado · por cobrar ${money(st.to_collect)}` : 'Programa sin recompensas'}</span></div></div>
+  <div class="card k"><span class="ki"><Icon name="send" size={16} stroke="#9b8fbf" /></span><div><b class="mono">{st.total}</b><span>Enviados{st.drafts ? ` · ${st.drafts} borrador${st.drafts > 1 ? 'es' : ''}` : ''}</span></div></div>
+  <div class="card k"><span class="ki"><Icon name="check" size={16} stroke="#77a88d" /></span><div><b class="mono">{st.valid}</b><span>Válidos · {st.acceptance ?? '—'}{st.acceptance != null ? '% aceptación' : ''}</span></div></div>
+  <div class="card k"><span class="ki"><Icon name="copy" size={16} stroke="#b39a7e" /></span><div><b class="mono">{st.duplicates}</b><span>Duplicados · {st.rejected} rechazados</span></div></div>
+  <div class="card k"><span class="ki"><Icon name="coin" size={16} stroke="#bea27a" /></span><div><b class="mono">{paysBounty ? money(st.earned) : 'VDP'}</b><span>{paysBounty ? `Cobrado · por cobrar ${money(st.to_collect)}` : 'Programa sin recompensas'}</span></div></div>
 </div>
 
 <section class="card main">
@@ -103,13 +105,14 @@
         </span>
         <span class="ra">
           {#if r.report_url}<a class="icon-btn" href={r.report_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir en la plataforma"><Icon name="external" size={15} /></a>{/if}
+          <button class="icon-btn wbtn" class:has={r.body} onclick={() => (writing = r)} aria-label="Redactar reporte" title={r.body ? 'Reporte redactado' : 'Redactar reporte'}><Icon name="note" size={15} /></button>
           <button class="icon-btn" onclick={() => open(r)} aria-label="Editar"><Icon name="edit" size={15} /></button>
           <button class="icon-btn danger" onclick={() => (confirmDel = r)} aria-label="Eliminar"><Icon name="trash" size={15} /></button>
         </span>
       </div>
     {/each}
   {:else}
-    <div class="empty"><Icon name="bug" size={22} stroke="#e8a33d" /><p>{items.length ? 'Ningún reporte en este grupo.' : 'Registra cada vulnerabilidad que reportes al programa para seguir su estado y tus recompensas.'}</p></div>
+    <div class="empty"><Icon name="bug" size={22} stroke="#bea27a" /><p>{items.length ? 'Ningún reporte en este grupo.' : 'Registra cada vulnerabilidad que reportes al programa para seguir su estado y tus recompensas.'}</p></div>
   {/if}
 </section>
 
@@ -157,6 +160,7 @@
     </form>
   </Modal>
 {/if}
+{#if writing}<ReportWriter project={p} report={writing} onclose={() => { writing = null; load(); }} />{/if}
 {#if confirmDel}
   <Modal cmd="reves rm --reporte" title="Eliminar reporte" onclose={() => (confirmDel = null)} width={440}>
     <p class="muted">Se eliminará «{confirmDel.title}». No se puede deshacer.</p>
@@ -165,6 +169,7 @@
 {/if}
 
 <style>
+  .wbtn.has { color: #77a88d; }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .k { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
   .ki { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 11px; background: #101014; border: 1px solid var(--line); }
@@ -172,7 +177,7 @@
   .k b { font-size: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .k span { font-size: 12px; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .main { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
-  .head, .r { display: grid; grid-template-columns: 96px minmax(0, 1fr) 160px 92px 150px 108px; gap: 12px; align-items: center; }
+  .head, .r { display: grid; grid-template-columns: 96px minmax(0, 1fr) 160px 92px 150px 140px; gap: 12px; align-items: center; }
   .head { padding: 4px 4px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .r { padding: 11px 4px; border-top: 1px dashed #24242a; font-size: 13.5px; }
   .sev { display: inline-flex; padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
@@ -183,7 +188,7 @@
   .money { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
   .money b { font-size: 13px; }
   .paid { padding: 1px 7px; border-radius: 5px; border: 1px solid #3a3a42; background: none; font-size: 10.5px; color: var(--tx-3); cursor: pointer; }
-  .paid.on { border-color: rgba(63, 191, 134, .45); color: #3fbf86; background: rgba(63, 191, 134, .08); }
+  .paid.on { border-color: rgba(63, 191, 134, .45); color: #77a88d; background: rgba(63, 191, 134, .08); }
   .ra { display: flex; justify-content: flex-end; gap: 2px; }
   .empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
   .empty p { margin: 0; color: var(--tx-3); font-size: 13.5px; max-width: 420px; }

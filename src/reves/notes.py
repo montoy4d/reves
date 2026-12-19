@@ -38,7 +38,8 @@ def list_notes(vault: "Vault", pid: str | None, kind: str = "nota") -> list[dict
     with vault.conn() as con:
         _check_project(con, pid)
         q = (
-            "SELECT id, project_id, kind, title, pinned, color, created_at, updated_at, "
+            "SELECT id, project_id, challenge_id, kind, title, pinned, color, created_at, "
+            "updated_at, length(body) AS size, "
             "substr(body, 1, 240) AS excerpt FROM notes WHERE kind = ? AND "
         )
         q += "project_id = ?" if pid else "project_id IS NULL"
@@ -77,21 +78,42 @@ def create(vault: "Vault", pid: str | None, data: dict, kind: str = "nota") -> d
     if kind not in KINDS:
         raise ProjectError("Tipo de nota no válido.")
     fields = {"title": "Sin título", "body": "", "pinned": 0, **_clean(data)}
+    challenge = data.get("challenge_id") or None
     with vault.conn() as con:
         _check_project(con, pid)
+        if challenge and (
+            kind != "writeup"
+            or not con.execute(
+                "SELECT 1 FROM challenges WHERE id = ? AND project_id = ?", (challenge, pid)
+            ).fetchone()
+        ):
+            raise ProjectError("Reto no encontrado.", 404)
         if kind == "writeup":
             if not pid:
                 raise ProjectError("El write-up pertenece a un proyecto.")
+            # Un solo write-up por proyecto, o por reto en un CTF.
             existing = con.execute(
-                "SELECT id FROM notes WHERE project_id = ? AND kind = 'writeup'", (pid,)
+                "SELECT id FROM notes WHERE project_id = ? AND kind = 'writeup' "
+                "AND coalesce(challenge_id, '') = ?",
+                (pid, challenge or ""),
             ).fetchone()
             if existing:
                 return _row(con, existing[0])
         nid = uuid.uuid4().hex
         con.execute(
-            "INSERT INTO notes(id, project_id, kind, title, body, pinned, created_at, updated_at) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
-            (nid, pid, kind, fields["title"], fields["body"], fields["pinned"], now(), now()),
+            "INSERT INTO notes(id, project_id, challenge_id, kind, title, body, pinned, "
+            "created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                nid,
+                pid,
+                challenge,
+                kind,
+                fields["title"],
+                fields["body"],
+                fields["pinned"],
+                now(),
+                now(),
+            ),
         )
         return _row(con, nid)
 
@@ -153,10 +175,8 @@ def is_inline_asset(vault: "Vault", file_id: str) -> bool:
         )
 
 
-def export_zip(vault: "Vault", nid: str) -> tuple[str, bytes]:
-    """Markdown con sus imágenes en una carpeta, listo para compartir o publicar."""
-    note = get(vault, nid)
-    body = note["body"]
+def _pack(vault: "Vault", body: str, md_name: str) -> bytes:
+    """Un .md con sus imágenes en una carpeta, con las rutas ya reescritas."""
     buf = io.BytesIO()
     used: dict[str, str] = {}
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -170,6 +190,52 @@ def export_zip(vault: "Vault", nid: str) -> tuple[str, bytes]:
             used[fid] = name
         for fid, name in used.items():
             body = body.replace(f"/api/files/{fid}", name)
-        zf.writestr("nota.md", f"# {note['title']}\n\n{body}".encode())
-    slug = re.sub(r"[^a-z0-9]+", "-", note["title"].lower()).strip("-")[:60] or "nota"
-    return slug, buf.getvalue()
+        zf.writestr(md_name, body.encode())
+    return buf.getvalue()
+
+
+def _slug(title: str, default: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60] or default
+
+
+def export_zip(vault: "Vault", nid: str) -> tuple[str, bytes]:
+    """Markdown con sus imágenes en una carpeta, listo para compartir o publicar."""
+    note = get(vault, nid)
+    data = _pack(vault, f"# {note['title']}\n\n{note['body']}", "nota.md")
+    return _slug(note["title"], "nota"), data
+
+
+def writeups_md(vault: "Vault", pid: str) -> tuple[str, str]:
+    """Todos los write-ups de un proyecto en un solo documento: el general primero,
+    luego los de cada reto en el orden de sus categorías."""
+    with vault.conn() as con:
+        p = db.row(con.execute("SELECT name FROM projects WHERE id = ?", (pid,)))
+        if not p:
+            raise ProjectError("Proyecto no encontrado.", 404)
+        rows = db.rows(
+            con.execute(
+                "SELECT n.title, n.body, n.challenge_id, c.name AS ch, coalesce(k.name, '') AS cat "
+                "FROM notes n LEFT JOIN challenges c ON c.id = n.challenge_id "
+                "LEFT JOIN catalog k ON k.kind = 'ctf_category' AND k.id = c.category "
+                "WHERE n.project_id = ? AND n.kind = 'writeup' "
+                "ORDER BY n.challenge_id IS NOT NULL, k.position, c.created_at",
+                (pid,),
+            )
+        )
+    if not rows:
+        raise ProjectError("Este proyecto todavía no tiene write-ups.")
+    parts = [f"# {p['name']}"]
+    for r in rows:
+        title = f"{r['ch']} · {r['cat']}" if r["challenge_id"] else r["title"]
+        # Los títulos de cada write-up bajan de nivel para quedar dentro de su sección.
+        extra = "##" if r["challenge_id"] else "#"
+        body = re.sub(
+            r"^(#{1,4})\s", lambda m, e=extra: f"{e}{m.group(1)} ", r["body"].strip(), flags=re.M
+        )
+        parts.append(f"## {title}\n\n{body}" if r["challenge_id"] else body)
+    return p["name"], "\n\n---\n\n".join(parts) + "\n"
+
+
+def export_writeups(vault: "Vault", pid: str) -> tuple[str, bytes]:
+    name, md = writeups_md(vault, pid)
+    return _slug(name, "writeups"), _pack(vault, md, "writeup.md")

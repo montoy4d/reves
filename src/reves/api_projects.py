@@ -239,6 +239,7 @@ class ReportIn(BaseModel):
     paid: bool | None = None
     paid_at: str | None = None
     notes: str | None = None
+    body: str | None = None
 
 
 def bounty_router(session) -> APIRouter:
@@ -271,6 +272,7 @@ class NoteIn(BaseModel):
     body: str | None = None
     pinned: bool | None = None
     color: str | None = None
+    challenge_id: str | None = None
 
 
 class IpIn(BaseModel):
@@ -340,6 +342,20 @@ def notes_router(session) -> APIRouter:
             media_type="application/zip",
             headers={"Content-Disposition": f'attachment; filename="{slug}.zip"'},
         )
+
+    @r.get("/projects/{pid}/writeups/export")
+    def export_writeups(pid: str, v: Vault = Depends(session)):
+        slug, data = notes.export_writeups(v, pid)
+        return Response(
+            data,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{slug}-writeups.zip"'},
+        )
+
+    @r.get("/projects/{pid}/writeups/document")
+    def writeups_document(pid: str, v: Vault = Depends(session)):
+        title, md = notes.writeups_md(v, pid)
+        return {"title": title, "markdown": md}
 
     @r.get("/files/{fid}")
     def inline_file(fid: str, v: Vault = Depends(session)):

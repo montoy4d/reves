@@ -8,7 +8,7 @@
   import { toast } from './toast.svelte.js';
   import { ago } from './time.js';
 
-  let { note, onsaved = () => {}, ondeleted = () => {}, deletable = true, placeholder = 'Escribe en Markdown… pega capturas o GIFs con Ctrl+V' } = $props();
+  let { note, onsaved = () => {}, ondeleted = () => {}, deletable = true, noun = 'nota', placeholder = 'Escribe en Markdown… pega capturas o GIFs con Ctrl+V' } = $props();
   let title = $state(note.title);
   let body = $state(note.body);
   let mode = $state('split');
@@ -124,7 +124,7 @@
           </div>
         {/if}
       </div>
-      {#if deletable}<button class="icon-btn danger" onclick={() => (confirmDel = true)} aria-label="Eliminar nota"><Icon name="trash" size={15} /></button>{/if}
+      {#if deletable}<button class="icon-btn danger" onclick={() => (confirmDel = true)} aria-label="Eliminar {noun}"><Icon name="trash" size={15} /></button>{/if}
     </div>
   </header>
 
@@ -160,7 +160,7 @@
 </section>
 
 {#if confirmDel}
-  <Modal cmd="reves rm --nota" title="Eliminar nota" onclose={() => (confirmDel = false)} width={440}>
+  <Modal cmd="reves rm --{noun}" title="Eliminar {noun}" onclose={() => (confirmDel = false)} width={440}>
     <p class="muted">Se eliminará «{title}» y sus imágenes. No se puede deshacer.</p>
     <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = false)}>Cancelar</button><button class="btn sm" onclick={del}><Icon name="trash" size={15} />Eliminar</button></div>
   </Modal>

@@ -48,6 +48,7 @@ def _clean(data: dict) -> dict:
         ("report_ref", 80, "El ID del reporte"),
         ("duplicate_of", 120, "La referencia del duplicado"),
         ("notes", 5000, "La nota"),
+        ("body", 100000, "El reporte"),
     ):
         if key in data:
             out[key] = _text(data[key], label, limit)
