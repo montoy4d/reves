@@ -3,6 +3,7 @@
   import Signature from '../lib/Signature.svelte';
   import Icon from '../lib/Icon.svelte';
   import QuickPrefs from '../lib/QuickPrefs.svelte';
+  import Tour, { openTour } from '../lib/Tour.svelte';
   import Projects from '../pages/Projects.svelte';
   import ProjectView from '../pages/project/ProjectView.svelte';
   import Catalogs from '../pages/Catalogs.svelte';
@@ -37,19 +38,22 @@
       <a href="#/proyectos" class="logo" aria-label="Reves, inicio">
         {#if collapsed}<img class="mark" src="/favicon.svg?v=4" alt="" />{:else}<Brand size={26} />{/if}
       </a>
+      <button class="fold" data-tour="help" onclick={openTour} aria-label="Recorrido guiado" title="Recorrido guiado">
+        <Icon name="help" size={15} width={2} />
+      </button>
       <button class="fold" onclick={toggle} aria-label={collapsed ? 'Expandir panel' : 'Ocultar panel'} title={collapsed ? 'Expandir panel' : 'Ocultar panel'}>
         <Icon name={collapsed ? 'chevr' : 'chevl'} size={15} width={2.2} />
       </button>
     </div>
     <nav>
       {#each nav as n}
-        <a href="#/{n.id}" class="nv" class:on={section === n.id} aria-current={section === n.id ? 'page' : undefined} title={collapsed ? n.label : undefined}>
+        <a href="#/{n.id}" data-tour="nav-{n.id}" class="nv" class:on={section === n.id} aria-current={section === n.id ? 'page' : undefined} title={collapsed ? n.label : undefined}>
           <Icon name={n.icon} stroke={section === n.id ? '#e0343f' : 'currentColor'} /><span class="lb">{n.label}</span>
         </a>
       {/each}
     </nav>
     <div class="bottom">
-      <div class="acts">
+      <div class="acts" data-tour="acts">
         <button class="lock" onclick={onlock} title={collapsed ? 'Bloquear' : undefined}><Icon name="lock" size={15} /><span class="lb">Bloquear</span></button>
         <QuickPrefs {collapsed} />
       </div>
@@ -68,6 +72,7 @@
     {:else}<Projects />{/if}
   </main>
 </div>
+<Tour />
 
 <style>
   .shell { position: relative; z-index: 1; min-height: 100vh; display: flex; }
@@ -76,6 +81,8 @@
   aside nav, aside .top { overflow: hidden; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
   .logo { padding: 0 8px; display: flex; align-items: center; }
+  .top > button:first-of-type { margin-left: auto; }
+  .min .top > button:first-of-type { margin-left: 0; }
   .mark { width: 22px; height: 22px; display: block; }
   .fold { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--tx-4); cursor: pointer; }
   .fold:hover { color: var(--hi); border-color: var(--line-2); background: var(--card-2); }

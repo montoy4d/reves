@@ -72,7 +72,7 @@ Sigue cada reporte enviado, su estado en la plataforma y tus recompensas. En los
 
 ## Oscuro o claro, en español o inglés
 
-<p align="center"><img src="assets/screens/summary-light.png" alt="Reves en tema claro" width="100%"></p>
+<p align="center"><img src="assets/screens/themes.png" alt="Reves en tema oscuro y en tema claro, en español y en inglés" width="100%"></p>
 
 <br>
 
@@ -94,6 +94,10 @@ pipx install --force git+https://github.com/montoy4d/reves.git
 Opciones útiles: `--port 7341` cambia el puerto, `--data-dir RUTA` usa otra carpeta de datos (por defecto `~/.reves`) y `--no-browser` no abre el navegador.
 
 ## Primeros pasos
+
+La primera vez que entras, Reves te ofrece un recorrido guiado: completo, solo lo básico o enfocado en clientes, bug bounty o práctica. Puedes repetirlo cuando quieras con el botón de ayuda del panel.
+
+<p align="center"><img src="assets/screens/tour.png" alt="Recorrido guiado de Reves" width="100%"></p>
 
 1. **Crea tu bóveda.** Elige una contraseña maestra y un PIN. Guarda la clave de recuperación fuera de tu equipo: es la única forma de recuperar tus datos si olvidas la contraseña.
 2. **Configura tu marca** en *Ajustes → Tu marca*: nombre, empresa, logo y color para tus informes.

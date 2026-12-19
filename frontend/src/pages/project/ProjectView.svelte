@@ -90,7 +90,7 @@
     <nav class="tabs">
       {#each tabs as t}
         {#if t.soon}<span class="tb soon" title="Llega en una próxima etapa">{t.label}</span>
-        {:else}<a class="tb" class:on={tab === t.id} href="#/proyectos/{id}/{t.id}">{t.label}</a>{/if}
+        {:else}<a class="tb" class:on={tab === t.id} href="#/proyectos/{id}/{t.id}" data-tour="tab-{t.id}">{t.label}</a>{/if}
       {/each}
     </nav>
   </header>

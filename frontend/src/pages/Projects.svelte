@@ -57,13 +57,13 @@
   {#if all.length}
     <label class="search"><Icon name="search" size={15} /><input bind:value={q} placeholder="Buscar proyecto, cliente o activo" /></label>
   {/if}
-  {#if all.length}<button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/if}
+  {#if all.length}<button class="btn sm" data-tour="new-project" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/if}
 </PageHead>
 
 {#if data && !all.length}
   <Empty icon="folder" title="Crea tu primer proyecto"
     text="Cada proyecto es un expediente cifrado en este equipo: un cliente, un programa de bug bounty o tu práctica, con su alcance y su avance por etapas.">
-    {#snippet action()}<button class="btn sm" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/snippet}
+    {#snippet action()}<button class="btn sm" data-tour="new-project" onclick={() => (creating = true)}><Icon name="plus" size={15} width={2.4} />Nuevo proyecto</button>{/snippet}
   </Empty>
 {:else if data}
   <div class="bar">

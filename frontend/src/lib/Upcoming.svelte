@@ -5,7 +5,7 @@
   const color = (d) => (d < 0 ? '#ff6b74' : d <= 3 ? '#e8a33d' : '#8b8b94');
 </script>
 
-<section class="card up">
+<section class="card up" data-tour="upcoming">
   <div class="sec-title"><h2>Próximas fechas</h2><Icon name="bell" size={16} stroke="#8b8b94" /></div>
   {#if items.length}
     <ul>

@@ -78,7 +78,7 @@
   ]);
 </script>
 
-<section class="card stagecard">
+<section class="card stagecard" data-tour="stages">
   <div class="sh">
     <div class="now">
       <span class="cmd mono"><b>$</b> etapa {String(idx + 1).padStart(2, '0')}<i>/</i>{String(p.stages.length).padStart(2, '0')}</span>
