@@ -88,10 +88,10 @@
 
 <style>
   .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .steps li { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line);
+  .steps li { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line);
     font-size: 12.5px; color: var(--tx-4); transition: all .2s; }
   .steps .n { font-family: var(--mono); font-size: 11px; color: var(--tx-4); }
-  .steps li.on { color: #fff; border-color: #3a2a2d; background: #1a1215; }
+  .steps li.on { color: var(--hi); border-color: var(--tint-line); background: var(--tint); }
   .steps li.on .n { color: var(--red); }
   .steps li.done { color: var(--tx-2); }
   .steps li.done .n { color: var(--ok); }
@@ -99,8 +99,8 @@
   .head { display: flex; flex-direction: column; gap: 6px; }
   h1 { margin: 0; font-size: 20px; font-weight: 700; }
   .head p { margin: 0; font-size: 14px; color: #9a9aa3; }
-  .head b { color: #fff; font-weight: 600; }
-  .lb { font-size: 13px; font-weight: 600; color: #c9c9cf; }
+  .head b { color: var(--hi); font-weight: 600; }
+  .lb { font-size: 13px; font-weight: 600; color: var(--tx-1); }
   .hint { margin: -8px 0 0; font-size: 12.5px; color: #ff8a91; }
   .row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
   .spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: r .8s linear infinite; }

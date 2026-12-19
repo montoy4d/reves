@@ -15,7 +15,7 @@
 <style>
   .sec { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; height: 100%; }
   .hd { display: flex; gap: 14px; align-items: flex-start; }
-  .ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #1a1215; border: 1px solid #3a2a2d; }
+  .ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--tint); border: 1px solid var(--tint-line); }
   h2 { margin: 2px 0 0; font-size: 16px; font-weight: 700; }
   p { margin: 4px 0 0; font-size: 13px; color: var(--tx-3); }
   .bd { display: flex; flex-direction: column; gap: 14px; flex: 1; }

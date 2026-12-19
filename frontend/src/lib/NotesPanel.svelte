@@ -97,16 +97,16 @@
   .itw.tinted .t b { color: color-mix(in srgb, var(--nc) 35%, #fff); }
   .cbtn { position: absolute; top: 10px; right: 8px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; cursor: pointer; opacity: 0; transition: opacity .15s; }
   .itw:hover .cbtn, .itw.tinted .cbtn, .itw:has(.pal) .cbtn { opacity: 1; }
-  .cbtn:hover { background: #24242b; }
-  .cbtn i { width: 10px; height: 10px; border-radius: 50%; background: var(--nc); box-shadow: 0 0 0 2px #141418; }
-  .itw:not(.tinted) .cbtn i { background: none; border: 1.5px solid #5a5a63; box-shadow: none; }
-  .pal { position: absolute; top: 36px; right: 6px; z-index: 20; display: flex; gap: 8px; padding: 9px 10px; border-radius: 10px; background: #17171c; border: 1px solid #2c2c33; box-shadow: 0 18px 40px -16px rgba(0,0,0,.9); }
-  .pal button { width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: 0 0 0 2px #17171c; }
-  .pal button.none { background: none; border: 1.5px dashed #5a5a63; }
-  .pal button.on, .pal button:hover { box-shadow: 0 0 0 2px #17171c, 0 0 0 3.5px #fff; }
+  .cbtn:hover { background: var(--on); }
+  .cbtn i { width: 10px; height: 10px; border-radius: 50%; background: var(--nc); box-shadow: 0 0 0 2px var(--card); }
+  .itw:not(.tinted) .cbtn i { background: none; border: 1.5px solid var(--tx-5); box-shadow: none; }
+  .pal { position: absolute; top: 36px; right: 6px; z-index: 20; display: flex; gap: 8px; padding: 9px 10px; border-radius: 10px; background: var(--hover); border: 1px solid var(--line-2); box-shadow: 0 18px 40px -16px var(--shade); }
+  .pal button { width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: 0 0 0 2px var(--hover); }
+  .pal button.none { background: none; border: 1.5px dashed var(--tx-5); }
+  .pal button.on, .pal button:hover { box-shadow: 0 0 0 2px var(--hover), 0 0 0 3.5px #fff; }
   .it { position: relative; width: 100%; padding-right: 34px !important; display: flex; flex-direction: column; gap: 3px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: none; text-align: left; cursor: pointer; color: var(--tx-3); }
-  .it:hover { background: #18181d; }
-  .it.on { background: #1c1c22; border-color: #2c2c33; }
+  .it:hover { background: var(--card-2); }
+  .it.on { background: var(--raise); border-color: var(--line-2); }
   .itw.tinted .it:hover, .itw.tinted .it.on { background: rgba(255, 255, 255, .035); }
   .t { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .t b { font-size: 13.5px; color: var(--tx); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

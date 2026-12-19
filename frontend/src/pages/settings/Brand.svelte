@@ -56,8 +56,8 @@
 <style>
   .bf { display: flex; flex-direction: column; gap: 16px; }
   .logo { display: flex; gap: 16px; align-items: center; }
-  .lg { width: 180px; height: 76px; flex: none; border-radius: 10px; background: #0c0c0f; border: 1px dashed #34343c; display: grid; place-items: center; overflow: hidden; }
-  .lg.has { border-style: solid; border-color: #26262c; }
+  .lg { width: 180px; height: 76px; flex: none; border-radius: 10px; background: #0c0c0f; border: 1px dashed var(--line-3); display: grid; place-items: center; overflow: hidden; }
+  .lg.has { border-style: solid; border-color: var(--on); }
   .lg img { max-width: 150px; max-height: 50px; object-fit: contain; }
   .lg span { font-size: 12px; color: var(--tx-4); }
   .la { display: flex; flex-direction: column; gap: 3px; }
@@ -65,9 +65,9 @@
   .lb { display: flex; gap: 8px; margin-top: 8px; }
   .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .opt { font-weight: 400; color: var(--tx-4); font-size: 12px; margin-left: 4px; }
-  .lbl { font-size: 13px; font-weight: 600; color: #c9c9cf; }
+  .lbl { font-size: 13px; font-weight: 600; color: var(--tx-1); }
   .cols { display: flex; gap: 8px; height: 46px; align-items: center; }
-  .cc { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #141418; cursor: pointer; box-shadow: 0 0 0 1px #2a2a31; }
+  .cc { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--card); cursor: pointer; box-shadow: 0 0 0 1px var(--line-2); }
   .cc.on { box-shadow: 0 0 0 2px #fff; }
   .ft { display: flex; justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--line); }
 </style>

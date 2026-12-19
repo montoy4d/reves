@@ -67,7 +67,7 @@
   .use { font-size: 11.5px; color: var(--tx-3); }
   .use.zero { color: var(--tx-4); }
   .head { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); padding: 0 10px; }
-  .r { padding: 6px 0; border-top: 1px dashed #24242a; }
+  .r { padding: 6px 0; border-top: 1px dashed var(--line); }
   .nm { min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: none; font-size: 14px; color: var(--tx); }
   .nm:hover { border-color: var(--line); }
   .nm:focus { outline: none; border-color: var(--red); background: var(--bg); }
@@ -77,8 +77,8 @@
   .add .input { flex: 1; }
   .sw { position: relative; width: 40px; cursor: pointer; }
   .sw input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
-  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: #2a2a31; transition: background .15s; position: relative; }
-  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #c9c9cf; transition: transform .15s; }
+  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: var(--line-2); transition: background .15s; position: relative; }
+  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--tx-1); transition: transform .15s; }
   .sw input:checked + .track { background: var(--red); }
   .sw input:checked + .track span { transform: translateX(18px); background: #fff; }
   .sw input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(224, 52, 63, .3); }

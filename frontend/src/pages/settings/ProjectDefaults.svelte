@@ -29,7 +29,7 @@
 <style>
   .box { padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; }
   .hd { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 10px; }
-  .ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #1a1215; border: 1px solid #3a2a2d; }
+  .ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--tint); border: 1px solid var(--tint-line); }
   h2 { margin: 2px 0 0; font-size: 16px; font-weight: 700; }
   .hd p { margin: 4px 0 0; font-size: 13px; color: var(--tx-3); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line); }
@@ -40,8 +40,8 @@
   .pick { width: 140px; flex: none; }
   .sw { position: relative; flex: none; cursor: pointer; }
   .sw input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: #2a2a31; transition: background .15s; position: relative; }
-  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #c9c9cf; transition: transform .15s; }
+  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: var(--line-2); transition: background .15s; position: relative; }
+  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--tx-1); transition: transform .15s; }
   .sw input:checked + .track { background: var(--red); }
   .sw input:checked + .track span { transform: translateX(18px); background: #fff; }
 </style>

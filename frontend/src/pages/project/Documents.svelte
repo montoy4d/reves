@@ -183,7 +183,7 @@
   .acts { display: flex; gap: 10px; flex-wrap: wrap; }
   .head, .r { display: grid; grid-template-columns: minmax(0, 1fr) 120px 120px 92px 108px; gap: 12px; align-items: center; }
   .head { padding: 4px 4px 0; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
-  .r { padding: 10px 4px; border-top: 1px dashed #24242a; font-size: 13.5px; }
+  .r { padding: 10px 4px; border-top: 1px dashed var(--line); font-size: 13.5px; }
   .doc { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .ext { flex: none; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #ff5a64;
     background: rgba(224, 52, 63, .1); border: 1px solid rgba(224, 52, 63, .2); }
@@ -191,17 +191,17 @@
   .tt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tt small { font-size: 11px; color: var(--tx-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .manage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--tx-3); }
-  .manage:hover { background: #222229; color: #fff; }
+  .manage:hover { background: var(--line); color: var(--hi); }
   .dt { font-size: 12.5px; color: var(--tx-3); }
   .ra { display: flex; justify-content: flex-end; gap: 2px; }
   .none { margin: 4px 0; color: var(--tx-4); font-size: 13px; }
-  .drop { display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; border-radius: 12px; border: 1px dashed #2c2c33; background: #101014;
+  .drop { display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; border-radius: 12px; border: 1px dashed var(--line-2); background: var(--sunk);
     color: var(--tx-4); font-size: 13px; cursor: pointer; transition: all .15s; }
-  .drop:hover, .drag .drop { border-color: #5a2a30; color: #c9c9cf; background: #15111a; }
+  .drop:hover, .drag .drop { border-color: #5a2a30; color: var(--tx-1); background: #15111a; }
   .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
   .reqs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; color: var(--tx-3); }
   .reqs li { display: flex; align-items: center; gap: 10px; }
-  .reqs .ck { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; border: 1px solid #2c2c33; background: #101014; color: transparent; }
+  .reqs .ck { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--line-2); background: var(--sunk); color: transparent; }
   .reqs li.ok { color: var(--tx); }
   .reqs li.ok .ck { background: rgba(63, 191, 134, .15); border-color: rgba(63, 191, 134, .4); color: #3fbf86; }
   .sm { font-size: 12.5px; margin: 0; }
@@ -209,15 +209,15 @@
   .vig b { font-size: 40px; font-weight: 600; line-height: 1; }
   .vig b.soon { color: #e8a33d; } .vig b.bad { color: #ff6b74; }
   .vig span { color: var(--tx-3); font-size: 13px; }
-  .bar { height: 6px; border-radius: 3px; background: #26262c; overflow: hidden; }
+  .bar { height: 6px; border-radius: 3px; background: var(--on); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e0343f, #ff6b74); }
   .vd { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--tx-4); }
   .f { display: flex; flex-direction: column; gap: 14px; }
-  .fileinfo { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: #101014; border: 1px solid var(--line); }
+  .fileinfo { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line); }
   .fileinfo span:last-child { display: flex; flex-direction: column; min-width: 0; }
   .fileinfo b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fileinfo small { font-size: 12px; color: var(--tx-4); }
-  .prog { height: 6px; border-radius: 3px; background: #26262c; overflow: hidden; }
+  .prog { height: 6px; border-radius: 3px; background: var(--on); overflow: hidden; }
   .prog span { display: block; height: 100%; background: var(--red); transition: width .1s; }
   .btns { display: flex; justify-content: flex-end; gap: 10px; }
   @media (max-width: 1200px) { .layout { grid-template-columns: 1fr; } }

@@ -114,27 +114,27 @@
 {#if creating}<ProjectForm onclose={() => (creating = false)} onsaved={saved} />{/if}
 
 <style>
-  .search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; width: 280px; background: var(--card); border: 1px solid #25252b;
+  .search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; width: 280px; background: var(--card); border: 1px solid var(--on);
     border-radius: 9px; color: var(--tx-3); }
   .search:focus-within { border-color: var(--red); }
   .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 13.5px; color: var(--tx); }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: -6px; }
-  .sep { width: 1px; height: 22px; background: #2c2c33; margin: 0 4px; align-self: center; }
+  .sep { width: 1px; height: 22px; background: var(--line-2); margin: 0 4px; align-self: center; }
   .chip.sub i { width: 8px; height: 8px; border-radius: 3px; }
   .arch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tx-3); cursor: pointer; }
   .arch input { accent-color: var(--red); }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
   .pc { display: flex; flex-direction: column; gap: 16px; padding: 20px; color: var(--tx); transition: border-color .15s, transform .15s; }
-  .pc:hover { border-color: #3a3a42; color: var(--tx); }
+  .pc:hover { border-color: var(--line-3); color: var(--tx); }
   .pc.arch { opacity: .6; }
   .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
   .nm { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .nm b { font-size: 16px; font-weight: 700; }
   .nm span { font-size: 12px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .segs { display: flex; gap: 4px; }
-  .segs span { flex: 1; height: 4px; border-radius: 3px; background: #1f1f25; }
-  .segs .done { background: #4a4a53; }
+  .segs span { flex: 1; height: 4px; border-radius: 3px; background: var(--raise); }
+  .segs .done { background: var(--tx-5); }
   .segs .now { background: linear-gradient(90deg, #7a1d24, #c43a43); }
   .ft { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--tx-3); }
   .ft b { color: var(--tx); font-weight: 600; }

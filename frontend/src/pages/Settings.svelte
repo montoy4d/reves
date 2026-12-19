@@ -41,10 +41,10 @@
   .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
   .sub { padding: 8px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 24px; }
   .sub a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; color: var(--tx-2); transition: background .15s; }
-  .sub a:hover { background: #18181d; color: var(--tx); }
-  .sub a.on { background: #1c1c22; color: #fff; }
-  .ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #101014; border: 1px solid var(--line); }
-  .on .ic { background: #1a1215; border-color: #3a2a2d; }
+  .sub a:hover { background: var(--card-2); color: var(--tx); }
+  .sub a.on { background: var(--raise); color: var(--hi); }
+  .ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); }
+  .on .ic { background: var(--tint); border-color: var(--tint-line); }
   .tx { display: flex; flex-direction: column; }
   .tx b { font-size: 14px; font-weight: 600; }
   .tx small { font-size: 12px; color: var(--tx-4); }

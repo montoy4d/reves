@@ -71,7 +71,7 @@
     transition: border-color .15s, box-shadow .15s, background .15s;
   }
   input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(224, 52, 63, .18); }
-  input.filled { background: #15151a; border-color: #3a3a42; }
+  input.filled { background: var(--hover); border-color: var(--line-3); }
   .error input { border-color: rgba(224, 52, 63, .6); animation: shake .35s; }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 </style>

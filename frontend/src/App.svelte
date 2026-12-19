@@ -96,5 +96,5 @@
 <style>
   .center { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: var(--tx-3); }
   .offline { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; padding: 8px 14px; border-radius: 999px;
-    background: #1a1215; border: 1px solid #3a2a2d; color: #ffb3b8; font-size: 12.5px; }
+    background: var(--tint); border: 1px solid var(--tint-line); color: #ffb3b8; font-size: 12.5px; }
 </style>

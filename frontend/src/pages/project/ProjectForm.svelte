@@ -265,27 +265,27 @@
 
 <style>
   .manage { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; color: var(--tx-3); }
-  .manage:hover { background: #222229; color: #fff; }
+  .manage:hover { background: var(--line); color: var(--hi); }
   .lead { margin: -6px 0 0; color: var(--tx-3); }
   .kinds { display: flex; flex-direction: column; gap: 10px; }
   .kind { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line);
-    background: #101014; text-align: left; cursor: pointer; color: var(--tx-3); font-size: 13px; transition: border-color .15s, background .15s; }
+    background: var(--sunk); text-align: left; cursor: pointer; color: var(--tx-3); font-size: 13px; transition: border-color .15s, background .15s; }
   .kind > :global(svg:last-child) { flex: none; color: var(--tx-4); transition: transform .15s, color .15s; }
-  .kind:hover { border-color: #3a3a42; background: #141418; color: #c9c9cf; }
-  .kind:hover > :global(svg:last-child) { color: #fff; transform: translateX(2px); }
+  .kind:hover { border-color: var(--line-3); background: var(--card); color: var(--tx-1); }
+  .kind:hover > :global(svg:last-child) { color: var(--hi); transform: translateX(2px); }
   .tgt { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .nolimit { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; border: 1px dashed #34343c; background: #0f0f13; color: var(--tx-3); cursor: pointer; text-align: left; }
-  .nolimit:hover { border-color: #4a4a53; color: #fff; }
+  .nolimit { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 14px; border-radius: 10px; border: 1px dashed var(--line-3); background: var(--sunk); color: var(--tx-3); cursor: pointer; text-align: left; }
+  .nolimit:hover { border-color: var(--tx-5); color: var(--hi); }
   .nolimit span { display: flex; flex-direction: column; line-height: 1.25; }
   .nolimit b { font-size: 13.5px; color: var(--tx); }
   .nolimit small { font-size: 11.5px; color: var(--tx-4); }
-  .auto { display: flex; align-items: center; gap: 10px; align-self: end; min-height: 46px; padding: 8px 14px; line-height: 1.35; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line); font-size: 12.5px; color: var(--tx-3); }
+  .auto { display: flex; align-items: center; gap: 10px; align-self: end; min-height: 46px; padding: 8px 14px; line-height: 1.35; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); font-size: 12.5px; color: var(--tx-3); }
   .auto :global(svg) { flex: none; color: var(--tx-4); }
   .ki { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid; }
   .kt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .kt b { font-size: 15px; color: var(--tx); }
   .subs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
-  .lb { font-size: 13px; font-weight: 600; color: #c9c9cf; }
+  .lb { font-size: 13px; font-weight: 600; color: var(--tx-1); }
   .seg.wide { display: flex; }
   .seg.wide button { flex: 1; justify-content: center; height: 38px; }
   .f { display: flex; flex-direction: column; gap: 16px; }
@@ -293,23 +293,23 @@
   .opt { font-weight: 400; color: var(--tx-4); font-size: 12px; margin-left: 4px; }
   .ghead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
   .ghead .group { margin: 0; }
-  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line); }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); }
   .seg button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; border: 0; background: none; font-size: 12.5px; color: var(--tx-3); cursor: pointer; transition: background .15s, color .15s; }
-  .seg button:hover { color: #fff; }
-  .seg button.on { background: #24242b; color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px #34343c; }
+  .seg button:hover { color: var(--hi); }
+  .seg button.on { background: var(--on); color: var(--hi); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-3); }
   .seg button.on :global(svg) { color: var(--red); }
   .span { grid-column: 1 / -1; }
   .group { margin: 6px 0 -4px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
-  .retest { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: #101014; }
-  .retest.on { border-color: #3a2a2d; }
+  .retest { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--sunk); }
+  .retest.on { border-color: var(--tint-line); }
   .rt { flex: 1; display: flex; flex-direction: column; }
   .rt b { font-size: 14px; }
   .rt small { color: var(--tx-3); font-size: 12.5px; }
   .days { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-3); white-space: nowrap; }
   .sw { position: relative; flex: none; cursor: pointer; }
   .sw input { position: absolute; opacity: 0; inset: 0; }
-  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: #2a2a31; transition: background .15s; position: relative; }
-  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #c9c9cf; transition: transform .15s; }
+  .track { display: block; width: 40px; height: 22px; border-radius: 11px; background: var(--line-2); transition: background .15s; position: relative; }
+  .track span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--tx-1); transition: transform .15s; }
   .sw input:checked + .track { background: var(--red); }
   .sw input:checked + .track span { transform: translateX(18px); background: #fff; }
   .sw input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(224,52,63,.3); }

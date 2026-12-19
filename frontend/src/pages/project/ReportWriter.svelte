@@ -117,13 +117,13 @@ Screenshots attached on the platform: [screenshot 1], [screenshot 2].
 <style>
   .wr { display: flex; flex-direction: column; gap: 12px; }
   .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0f0f13; border: 1px solid var(--line); }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); }
   .seg button { min-width: 30px; height: 28px; padding: 0 8px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--tx-3); cursor: pointer; font-size: 11.5px; font-family: var(--mono); }
-  .seg button:hover { color: #fff; }
-  .seg button.on { background: #24242b; color: #fff; box-shadow: inset 0 0 0 1px #34343c; }
+  .seg button:hover { color: var(--hi); }
+  .seg button.on { background: var(--on); color: var(--hi); box-shadow: inset 0 0 0 1px var(--line-3); }
   .st { font-size: 11px; color: var(--tx-4); }
   .sp { flex: 1; }
-  .panes { display: grid; height: min(62vh, 640px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0f0f13; }
+  .panes { display: grid; height: min(62vh, 640px); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--sunk); }
   .panes.split { grid-template-columns: 1fr 1fr; }
   textarea { resize: none; border: 0; outline: none; background: none; padding: 18px 20px; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--tx); }
   .split textarea { border-right: 1px solid var(--line); }

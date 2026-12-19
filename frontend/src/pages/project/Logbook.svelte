@@ -203,22 +203,22 @@
   .top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
   .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
   .sess.live { border-color: rgba(63, 191, 134, .35); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #3a3a42; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-3); }
   .dot.on { background: #3fbf86; box-shadow: 0 0 0 4px rgba(63, 191, 134, .15); animation: pulse 2s ease-in-out infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(63, 191, 134, .05); } }
   .clock { font-size: 30px; font-weight: 600; letter-spacing: 1px; }
-  .clock.idle { color: #3a3a42; }
+  .clock.idle { color: var(--line-3); }
   .sm { font-size: 12.5px; margin: 0; }
   .box .btn { margin-top: auto; align-self: flex-start; }
   .ips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 10px; border-radius: 8px; background: #101014; border: 1px solid var(--line-2); font-size: 12.5px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 10px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line-2); font-size: 12.5px; }
   .chip small { font-family: var(--sans); color: var(--tx-4); font-size: 11px; }
   .chip button { width: 20px; height: 20px; border: 0; border-radius: 5px; background: none; color: var(--tx-4); cursor: pointer; font-size: 15px; line-height: 1; }
-  .chip button:hover { background: #1f1f25; color: #fff; }
+  .chip button:hover { background: var(--raise); color: var(--hi); }
   .ipf { display: grid; grid-template-columns: 1.4fr 1fr 38px; gap: 8px; margin-top: auto; }
   .ipf .btn { padding: 0; margin: 0; align-self: auto; }
   .kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .kp div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 10px; background: #101014; border: 1px solid var(--line); }
+  .kp div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); }
   .kp b { font-size: 18px; } .kp b.bad { color: #ff5a64; }
   .kp span { font-size: 11px; color: var(--tx-4); }
   .exports { display: flex; gap: 8px; margin-top: auto; }
@@ -229,17 +229,17 @@
   .st { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
   .st i, .tg i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .warn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(224, 52, 63, .08); border: 1px solid rgba(224, 52, 63, .35); font-size: 13px; color: #ffc2c6; }
-  .warn div { flex: 1; } .warn b { color: #fff; }
+  .warn div { flex: 1; } .warn b { color: var(--hi); }
   .emptyl { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px; text-align: center; }
   .emptyl span { color: var(--tx-3); font-size: 13.5px; }
   .list { padding: 8px 20px 14px; }
   .day { padding: 14px 4px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); border-bottom: 1px solid var(--line); }
-  .row { display: grid; grid-template-columns: 54px 130px minmax(0, 1.2fr) 120px minmax(0, 2.4fr) 72px; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px dashed #222228; font-size: 13.5px; }
+  .row { display: grid; grid-template-columns: 54px 130px minmax(0, 1.2fr) 120px minmax(0, 2.4fr) 72px; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
   .row.out { background: linear-gradient(90deg, rgba(224, 52, 63, .08), transparent 60%); }
-  .tm { color: #fff; font-size: 13px; }
+  .tm { color: var(--hi); font-size: 13px; }
   .src { color: var(--tx-3); font-size: 12px; }
   .tg { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tool { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #1c1c22; border: 1px solid #2a2a31; font-size: 11.5px; color: #c9c9cf; white-space: nowrap; }
+  .tool { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--raise); border: 1px solid var(--line-2); font-size: 11.5px; color: var(--tx-1); white-space: nowrap; }
   .ac { min-width: 0; display: flex; flex-direction: column; }
   .ac b { font-weight: 500; }
   .ac small { color: var(--tx-3); font-size: 12.5px; }

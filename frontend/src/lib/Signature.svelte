@@ -10,9 +10,9 @@
 <style>
   .sig { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; color: var(--tx-4); }
   .sig:hover { color: var(--tx-3); }
-  .sig:hover b { color: #fff; }
+  .sig:hover b { color: var(--hi); }
   img { height: 12px; width: auto; filter: brightness(1.7); }
-  b { color: #b9b9c0; font-weight: 600; transition: color 0.15s; }
+  b { color: var(--tx-1); font-weight: 600; transition: color 0.15s; }
   .small { font-size: 11px; }
   .small img { height: 10px; }
 </style>

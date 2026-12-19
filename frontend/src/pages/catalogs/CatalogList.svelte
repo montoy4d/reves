@@ -99,13 +99,13 @@
   .cap { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   ul:last-of-type { flex: 1; }
-  li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px dashed #24242a; min-height: 50px; }
+  li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px dashed var(--line); min-height: 50px; }
   li:first-child { border-top: 0; }
   li.empty { color: var(--tx-4); font-size: 13px; }
   .fx { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gtxt { width: 170px; flex: none; padding-left: 12px; font-size: 12.5px; color: var(--tx-3); }
   .grp { width: 170px; flex: none; }
-  .use { flex: none; width: 92px; text-align: center; font-size: 11.5px; color: var(--tx-3); padding: 3px 8px; border-radius: 6px; background: #1a1a20; }
+  .use { flex: none; width: 92px; text-align: center; font-size: 11.5px; color: var(--tx-3); padding: 3px 8px; border-radius: 6px; background: var(--raise); }
   .use.zero { color: var(--tx-4); background: none; }
   .nm { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: none; font-size: 14px; font-weight: 500; color: var(--tx); }
   .nm:hover { border-color: var(--line); }

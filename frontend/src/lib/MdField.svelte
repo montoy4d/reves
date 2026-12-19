@@ -26,11 +26,11 @@
 <style>
   .mf { display: flex; flex-direction: column; gap: 8px; }
   .mh { display: flex; align-items: center; justify-content: space-between; }
-  .lb { font-size: 13px; font-weight: 600; color: #c9c9cf; display: flex; gap: 8px; align-items: baseline; }
+  .lb { font-size: 13px; font-weight: 600; color: var(--tx-1); display: flex; gap: 8px; align-items: baseline; }
   .lb small { font-weight: 400; font-size: 12px; color: var(--tx-4); }
-  .tg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: #0f0f13; border: 1px solid var(--line); }
+  .tg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line); }
   .tg button { height: 24px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font-size: 11.5px; color: var(--tx-3); cursor: pointer; }
-  .tg button.on { background: #24242b; color: #fff; }
+  .tg button.on { background: var(--on); color: var(--hi); }
   textarea { resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.6; min-height: 96px; }
-  .pv { min-height: 96px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: #101014; }
+  .pv { min-height: 96px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); }
 </style>

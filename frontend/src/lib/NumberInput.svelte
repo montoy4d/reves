@@ -30,7 +30,7 @@
   .num.md button { width: 40px; }
   .num:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(224, 52, 63, .18); }
   button { width: 32px; display: grid; place-items: center; background: none; border: 0; color: var(--tx-3); cursor: pointer; transition: background .15s, color .15s; }
-  button:hover:not(:disabled) { background: #1c1c22; color: #fff; }
+  button:hover:not(:disabled) { background: var(--raise); color: var(--hi); }
   button:disabled { opacity: .3; cursor: default; }
-  input { width: 44px; text-align: center; background: none; border: 0; border-left: 1px solid #1f1f25; border-right: 1px solid #1f1f25; font-family: var(--mono); font-size: 13.5px; color: var(--tx); outline: none; }
+  input { width: 44px; text-align: center; background: none; border: 0; border-left: 1px solid var(--raise); border-right: 1px solid var(--raise); font-family: var(--mono); font-size: 13.5px; color: var(--tx); outline: none; }
 </style>

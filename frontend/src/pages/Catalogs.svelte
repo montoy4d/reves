@@ -84,20 +84,20 @@
 
 <style>
   .lead { margin: -14px 0 0; color: var(--tx-3); font-size: 14px; max-width: 720px; }
-  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(20, 20, 24, .7); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
   .tb { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; color: var(--tx-3); white-space: nowrap; transition: background .15s, color .15s; }
-  .tb:hover { color: #fff; background: #18181d; }
-  .tb.on { color: #fff; font-weight: 600; background: #24242b; box-shadow: inset 0 0 0 1px #34343c; }
+  .tb:hover { color: var(--hi); background: var(--card-2); }
+  .tb.on { color: var(--hi); font-weight: 600; background: var(--on); box-shadow: inset 0 0 0 1px var(--line-3); }
   .n { font-size: 11px; color: var(--tx-4); font-weight: 400; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: stretch; }
   .main { min-width: 0; display: flex; flex-direction: column; }
   .help { padding: 24px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
   .help::before { content: ''; position: absolute; right: -80px; top: -100px; width: 280px; height: 220px; pointer-events: none; background: radial-gradient(closest-side, rgba(224, 52, 63, .1), transparent); }
-  .hi { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px; background: #1a1215; border: 1px solid #3a2a2d; margin-bottom: 4px; }
+  .hi { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px; background: var(--tint); border: 1px solid var(--tint-line); margin-bottom: 4px; }
   .help h2 { margin: 0; font-size: 17px; }
   .help p { margin: 0; color: var(--tx-3); font-size: 13.5px; }
   .help ul { list-style: none; margin: 8px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
-  .help li { display: flex; gap: 10px; font-size: 13px; color: #c9c9cf; }
+  .help li { display: flex; gap: 10px; font-size: 13px; color: var(--tx-1); }
   .help li :global(svg) { flex: none; margin-top: 2px; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
 </style>

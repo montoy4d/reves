@@ -97,18 +97,18 @@
   .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
   .sec-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .sec-title h2 { margin: 0; font-size: 16px; } .sec-title small { color: var(--tx-4); font-weight: 400; }
-  .row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0f0f13; }
-  .fi { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: #15151a; border: 1px solid #2a2a31; color: #8794c4; flex: none; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); }
+  .fi { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: var(--hover); border: 1px solid var(--line-2); color: #8794c4; flex: none; }
   .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .tx b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tx small { font-size: 11px; color: var(--tx-4); }
-  .empty { flex: 1; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 20px; text-align: center; border-radius: 12px; border: 1px dashed #2c2c33; background: #0f0f13; }
-  .ei { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #1a1215; border: 1px solid #3a2a2d; margin-bottom: 2px; }
+  .empty { flex: 1; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 20px; text-align: center; border-radius: 12px; border: 1px dashed var(--line-2); background: var(--sunk); }
+  .ei { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--tint); border: 1px solid var(--tint-line); margin-bottom: 2px; }
   .empty b { font-size: 15px; }
   .empty p { margin: 0; max-width: 440px; font-size: 13px; color: var(--tx-3); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; color: #c9c9cf; line-height: 1.55; }
-  .n { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: #1a1a20; border: 1px solid #2a2a31; font-size: 11.5px; color: #c9c9cf; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 13.5px; color: var(--tx-1); line-height: 1.55; }
+  .n { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--raise); border: 1px solid var(--line-2); font-size: 11.5px; color: var(--tx-1); }
   .steps code, .marks code { font-family: var(--mono); font-size: 12px; color: #c0767c; }
   .note { margin: 4px 0 0; display: flex; gap: 8px; align-items: flex-start; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--tx-4); }
   .note :global(svg) { flex: none; margin-top: 2px; }

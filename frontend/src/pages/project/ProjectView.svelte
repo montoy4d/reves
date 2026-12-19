@@ -126,7 +126,7 @@
 <style>
   .ph { display: flex; flex-direction: column; gap: 14px; }
   .crumb { display: flex; gap: 8px; font-size: 13px; color: var(--tx-3); }
-  .crumb a { color: var(--tx-3); } .crumb a:hover { color: #fff; }
+  .crumb a { color: var(--tx-3); } .crumb a:hover { color: var(--hi); }
   .crumb span { color: var(--tx-4); }
   .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
   .title { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -134,20 +134,20 @@
   h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.6px; }
   .svc { font-size: 13px; color: var(--tx-3); }
   .meta { display: inline-flex; align-items: center; gap: 12px; margin-left: 6px; padding-top: 4px; }
-  .meta i { width: 4px; height: 4px; border-radius: 1px; background: #3a3a42; transform: rotate(45deg); }
+  .meta i { width: 4px; height: 4px; border-radius: 1px; background: var(--line-3); transform: rotate(45deg); }
   .title p { margin: 0; font-size: 12.5px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acts { display: flex; gap: 10px; }
   .sq { width: 38px; padding: 0; }
   .menu-wrap { position: relative; }
-  .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 210px; padding: 6px; display: flex; flex-direction: column; border-color: #2a2a31; box-shadow: 0 20px 50px -20px rgba(0,0,0,.9); }
-  .menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
-  .menu button:hover { background: #1c1c22; color: #fff; }
+  .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 210px; padding: 6px; display: flex; flex-direction: column; border-color: var(--line-2); box-shadow: 0 20px 50px -20px var(--shade); }
+  .menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: var(--tx-1); cursor: pointer; }
+  .menu button:hover { background: var(--raise); color: var(--hi); }
   .menu .danger:hover { color: #ff6b74; }
-  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(20, 20, 24, .7); border: 1px solid var(--line); overflow-x: auto; align-self: flex-start; max-width: 100%; }
+  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); overflow-x: auto; align-self: flex-start; max-width: 100%; }
   .tb { padding: 8px 14px; border-radius: 8px; font-size: 13.5px; color: var(--tx-3); white-space: nowrap; transition: background .15s, color .15s; }
-  .tb:hover { color: #fff; background: #18181d; }
-  .tb.on { color: #fff; font-weight: 600; background: #24242b; box-shadow: inset 0 0 0 1px #34343c; }
-  .tb.soon { color: #46464e; cursor: default; }
+  .tb:hover { color: var(--hi); background: var(--card-2); }
+  .tb.on { color: var(--hi); font-weight: 600; background: var(--on); box-shadow: inset 0 0 0 1px var(--line-3); }
+  .tb.soon { color: var(--tx-5); cursor: default; }
   .tb.soon:hover { background: none; }
   .gone { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
   .gone p { margin: 0; color: var(--tx-3); }

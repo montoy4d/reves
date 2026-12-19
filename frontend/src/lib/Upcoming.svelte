@@ -24,7 +24,7 @@
 <style>
   .up { padding: 20px 20px 10px; display: flex; flex-direction: column; gap: 10px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  li { display: flex; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px dashed #24242a; }
+  li { display: flex; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px dashed var(--line); }
   li:first-child { border-top: 0; }
   .day { width: 76px; flex: none; display: flex; flex-direction: column; }
   .day b { font-size: 14px; }
@@ -32,6 +32,6 @@
   .tx { min-width: 0; display: flex; flex-direction: column; }
   .tx b { font-size: 13.5px; font-weight: 600; }
   .tx a { font-size: 12.5px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tx a:hover { color: #fff; }
+  .tx a:hover { color: var(--hi); }
   .none { margin: 0 0 10px; color: var(--tx-4); font-size: 13px; }
 </style>

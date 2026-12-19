@@ -173,20 +173,20 @@
   .title::placeholder { color: var(--tx-4); }
   .tools { display: flex; align-items: center; gap: 8px; }
   .state { font-size: 11px; color: var(--tx-4); white-space: nowrap; margin-right: 4px; }
-  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0f0f13; border: 1px solid var(--line); }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); }
   .seg button { width: 30px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--tx-3); cursor: pointer; }
-  .seg button.on { background: #24242b; color: #fff; box-shadow: inset 0 0 0 1px #34343c; }
+  .seg button.on { background: var(--on); color: var(--hi); box-shadow: inset 0 0 0 1px var(--line-3); }
   .icon-btn.pin { color: var(--red-2); }
   .exp { position: relative; }
-  .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 240px; padding: 6px; display: flex; flex-direction: column; border-color: #2a2a31; box-shadow: 0 20px 50px -20px rgba(0,0,0,.9); }
-  .menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
-  .menu button:hover { background: #1c1c22; color: #fff; }
+  .menu { position: absolute; right: 0; top: 44px; z-index: 30; min-width: 240px; padding: 6px; display: flex; flex-direction: column; border-color: var(--line-2); box-shadow: 0 20px 50px -20px var(--shade); }
+  .menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: var(--tx-1); cursor: pointer; }
+  .menu button:hover { background: var(--raise); color: var(--hi); }
   .menu span { display: flex; flex-direction: column; }
   .menu small { font-size: 11.5px; color: var(--tx-4); }
-  .bar { display: flex; align-items: center; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #121216; flex-wrap: wrap; }
+  .bar { display: flex; align-items: center; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg-2); flex-wrap: wrap; }
   .bar button { min-width: 30px; height: 30px; padding: 0 8px; display: inline-grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--tx-3); font-size: 13px; cursor: pointer; }
-  .bar button:hover { background: #1f1f25; color: #fff; }
-  .bar .sep { width: 1px; height: 18px; background: #2a2a31; margin: 0 6px; }
+  .bar button:hover { background: var(--raise); color: var(--hi); }
+  .bar .sep { width: 1px; height: 18px; background: var(--line-2); margin: 0 6px; }
   .hint { margin-left: auto; font-size: 11.5px; color: var(--tx-4); }
   .panes { flex: 1; display: grid; min-height: 0; }
   .panes.split { grid-template-columns: 1fr 1fr; }

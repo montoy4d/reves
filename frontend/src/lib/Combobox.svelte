@@ -52,12 +52,12 @@
 {/if}
 
 <style>
-  .pop { position: fixed; z-index: 80; display: flex; flex-direction: column; background: #17171c; border: 1px solid #2c2c33; border-radius: 12px;
-    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .9); animation: pop .12s ease-out; }
+  .pop { position: fixed; z-index: 80; display: flex; flex-direction: column; background: var(--hover); border: 1px solid var(--line-2); border-radius: 12px;
+    box-shadow: 0 24px 60px -18px var(--shade); animation: pop .12s ease-out; }
   @keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
   .opts { max-height: 260px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-  .opt { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
-  .opt[data-active="true"] { background: #222229; color: #fff; }
-  .foot { border-top: 1px solid #26262c; padding: 6px; }
+  .opt { display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; color: var(--tx-1); cursor: pointer; }
+  .opt[data-active="true"] { background: var(--line); color: var(--hi); }
+  .foot { border-top: 1px solid var(--on); padding: 6px; }
   .foot.only { border-top: 0; }
 </style>

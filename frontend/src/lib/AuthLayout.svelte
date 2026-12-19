@@ -20,7 +20,7 @@
   .auth { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 48px 24px; }
   .col { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 28px; }
   .col.wide { max-width: 520px; }
-  .box { width: 100%; padding: 32px; display: flex; flex-direction: column; gap: 20px; border-color: #25252b; border-radius: 16px;
-    background: rgba(20, 20, 24, 0.88); backdrop-filter: blur(6px); box-shadow: 0 30px 80px -40px rgba(0, 0, 0, .8); }
+  .box { width: 100%; padding: 32px; display: flex; flex-direction: column; gap: 20px; border-color: var(--on); border-radius: 16px;
+    background: var(--glass); backdrop-filter: blur(6px); box-shadow: 0 30px 80px -40px var(--shade); }
   .foot { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--tx-3); }
 </style>

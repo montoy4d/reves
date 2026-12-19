@@ -38,12 +38,12 @@
 <style>
   .rk { display: flex; flex-direction: column; gap: 16px; }
   .code { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 16px; border-radius: 12px;
-    background: #0b0b0e; border: 1px dashed #3a2a2d; }
+    background: var(--sunk); border: 1px dashed var(--tint-line); }
   .code span { position: relative; display: flex; align-items: center; justify-content: center; height: 44px;
-    font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: 1.5px; color: #fff;
-    background: #141418; border: 1px solid var(--line); border-radius: 8px; }
+    font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: 1.5px; color: var(--hi);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
   .code i { position: absolute; top: 3px; left: 6px; font-style: normal; font-size: 9px; color: var(--tx-4); letter-spacing: 0; font-weight: 400; }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .ok { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
+  .ok { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--tx-1); cursor: pointer; }
   .ok input { margin-top: 1px; }
 </style>

@@ -11,7 +11,7 @@
 
 <style>
   .toasts { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column; gap: 8px; }
-  .t { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: #18181d; border: 1px solid #2c2c33;
-    font-size: 13.5px; box-shadow: 0 20px 40px -20px rgba(0,0,0,.8); animation: in .25s ease-out; }
+  .t { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line-2);
+    font-size: 13.5px; box-shadow: 0 20px 40px -20px var(--shade); animation: in .25s ease-out; }
   @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 </style>

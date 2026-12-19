@@ -48,20 +48,20 @@
 <style>
   .ipw { position: relative; flex: none; display: inline-flex; }
   .ib { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 9px; }
-  .ib:not(.dis):hover :global(.ci) { border-color: #3a3a42; }
+  .ib:not(.dis):hover :global(.ci) { border-color: var(--line-3); }
   .ib.dis { cursor: default; }
-  .pop { position: absolute; top: calc(100% + 8px); left: -6px; z-index: 30; width: 296px; padding: 10px; border-radius: 12px; background: #17171c; border: 1px solid #2c2c33;
-    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .95); display: flex; flex-direction: column; gap: 10px; }
+  .pop { position: absolute; top: calc(100% + 8px); left: -6px; z-index: 30; width: 296px; padding: 10px; border-radius: 12px; background: var(--hover); border: 1px solid var(--line-2);
+    box-shadow: 0 24px 60px -20px var(--shade); display: flex; flex-direction: column; gap: 10px; }
   .pop.up { top: auto; bottom: calc(100% + 8px); }
   .ics { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .ics button { height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: none; cursor: pointer; }
   .ics button:hover { background: #202027; }
-  .ics button.on { background: #24242b; border-color: #3a3a42; }
+  .ics button.on { background: var(--on); border-color: var(--line-3); }
   .ics { min-height: 228px; align-content: start; }
   .pg { display: flex; justify-content: center; gap: 8px; }
-  .pg button { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 0; background: #3a3a42; cursor: pointer; }
-  .pg button.on { background: #c9c9cf; width: 18px; border-radius: 4px; }
-  .pal { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; padding-top: 10px; border-top: 1px solid #26262c; }
-  .pc { aspect-ratio: 1; border-radius: 6px; border: 2px solid #17171c; cursor: pointer; }
+  .pg button { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 0; background: var(--line-3); cursor: pointer; }
+  .pg button.on { background: var(--tx-1); width: 18px; border-radius: 4px; }
+  .pal { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; padding-top: 10px; border-top: 1px solid var(--on); }
+  .pc { aspect-ratio: 1; border-radius: 6px; border: 2px solid var(--hover); cursor: pointer; }
   .pc.on, .pc:hover { box-shadow: 0 0 0 2px #fff; }
 </style>

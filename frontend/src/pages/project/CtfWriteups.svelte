@@ -118,23 +118,23 @@
   .cnt { font-size: 12.5px; color: var(--tx-3); }
   .cnt b { color: var(--tx); }
   .exp { position: relative; }
-  .menu { position: absolute; right: 0; top: 44px; z-index: 30; width: 250px; padding: 6px; display: flex; flex-direction: column; border-color: #2a2a31; box-shadow: 0 20px 50px -20px rgba(0,0,0,.9); }
-  .menu button { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: #c9c9cf; cursor: pointer; }
-  .menu button:hover { background: #1c1c22; color: #fff; }
+  .menu { position: absolute; right: 0; top: 44px; z-index: 30; width: 250px; padding: 6px; display: flex; flex-direction: column; border-color: var(--line-2); box-shadow: 0 20px 50px -20px var(--shade); }
+  .menu button { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; background: none; border: 0; text-align: left; font-size: 13.5px; color: var(--tx-1); cursor: pointer; }
+  .menu button:hover { background: var(--raise); color: var(--hi); }
   .menu span { display: flex; flex-direction: column; }
   .menu small { font-size: 11.5px; color: var(--tx-4); }
   .items { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
   .gh { margin: 14px 6px 4px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .it { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--tx); text-align: left; cursor: pointer; }
-  .it:hover { background: #18181d; }
-  .it.on { background: #1c1c22; border-color: #2c2c33; }
+  .it:hover { background: var(--card-2); }
+  .it.on { background: var(--raise); border-color: var(--line-2); }
   .it b { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ev b { font-weight: 600; }
   .st { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .has { width: 14px; height: 14px; flex: none; display: grid; place-items: center; }
   .none { margin: 6px; font-size: 12.5px; color: var(--tx-4); }
   .start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px; text-align: center; }
-  .start .ico { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: #121216; border: 1px solid #26262c; }
+  .start .ico { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--on); }
   .start h2 { margin: 0; font-size: 19px; }
   .start p { margin: 0; max-width: 460px; color: var(--tx-3); font-size: 14px; }
   .start small { color: var(--tx-4); font-size: 12px; }

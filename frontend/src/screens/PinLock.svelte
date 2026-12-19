@@ -46,7 +46,7 @@
 
 <style>
   .f { display: flex; flex-direction: column; gap: 20px; }
-  .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #1a1215; border: 1px solid #3a2a2d; }
+  .ico { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--tint); border: 1px solid var(--tint-line); }
   .head { display: flex; flex-direction: column; gap: 6px; }
   h1 { margin: 0; font-size: 20px; font-weight: 700; }
   .head p { margin: 0; font-size: 14px; color: #9a9aa3; }

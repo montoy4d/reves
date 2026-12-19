@@ -67,12 +67,12 @@
   h2 small { color: var(--tx-4); font-weight: 400; font-size: 13px; }
   .list { display: flex; flex-direction: column; }
   .row { display: grid; grid-template-columns: 180px minmax(0, 1.2fr) minmax(0, 1.6fr) 150px; gap: 12px; align-items: center; }
-  .list .row { padding: 10px 0; border-bottom: 1px dashed #24242a; font-size: 13.5px; }
+  .list .row { padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
   .list .row.form { padding: 8px 0; }
   .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .val { min-width: 0; }
-  .reveal { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #101014; border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 12.5px; color: #c9c9cf; cursor: pointer; }
-  .reveal:hover { border-color: #3a3a42; color: #fff; }
+  .reveal { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--sunk); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font: inherit; font-size: 12.5px; color: var(--tx-1); cursor: pointer; }
+  .reveal:hover { border-color: var(--line-3); color: var(--hi); }
   .ds { color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ra { display: flex; justify-content: flex-end; gap: 4px; }
   .add { padding-top: 4px; }

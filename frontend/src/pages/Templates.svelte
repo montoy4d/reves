@@ -32,8 +32,8 @@
 
 <style>
   .lead { margin: -14px 0 0; color: var(--tx-3); font-size: 14px; max-width: 720px; }
-  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(20, 20, 24, .7); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
   .tb { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; color: var(--tx-3); white-space: nowrap; transition: background .15s, color .15s; }
-  .tb:hover { color: #fff; background: #18181d; }
-  .tb.on { color: #fff; font-weight: 600; background: #24242b; box-shadow: inset 0 0 0 1px #34343c; }
+  .tb:hover { color: var(--hi); background: var(--card-2); }
+  .tb.on { color: var(--hi); font-weight: 600; background: var(--on); box-shadow: inset 0 0 0 1px var(--line-3); }
 </style>

@@ -119,7 +119,7 @@
 <style>
   .tip { margin: 10px 0 0; font-size: 12px; color: var(--tx-4); }
   .bar { display: grid; grid-template-columns: 320px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 14px; border-style: dashed; }
-  .bar.over { border-color: var(--red); background: #1a1215; }
+  .bar.over { border-color: var(--red); background: var(--tint); }
   .hint { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12.5px; color: var(--tx-4); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
   .ev { padding: 12px; display: flex; flex-direction: column; gap: 10px; position: relative; }
@@ -130,12 +130,12 @@
   .cap::placeholder { color: var(--tx-4); font-weight: 400; }
   .fn { font-size: 11px; color: var(--tx-4); padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acts { position: absolute; top: 18px; right: 18px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-  .acts .icon-btn { background: rgba(13, 13, 16, .85); border-color: #2a2a31; }
+  .acts .icon-btn { background: rgba(13, 13, 16, .85); border-color: var(--line-2); }
   .ev:hover .acts, .ev:focus-within .acts { opacity: 1; }
   .none { color: var(--tx-4); font-size: 13px; }
   .btns { display: flex; justify-content: flex-end; gap: 10px; }
   .lbx { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 7, .9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; cursor: zoom-out; }
-  .lbx img { max-width: 100%; max-height: calc(100vh - 140px); border-radius: 10px; border: 1px solid #2a2a31; }
-  .lcap { font-size: 13px; color: #c9c9cf; }
+  .lbx img { max-width: 100%; max-height: calc(100vh - 140px); border-radius: 10px; border: 1px solid var(--line-2); }
+  .lcap { font-size: 13px; color: var(--tx-1); }
   @media (max-width: 900px) { .bar { grid-template-columns: 1fr; } }
 </style>

@@ -51,20 +51,20 @@
 
 <style>
   .cv { display: flex; flex-direction: column; gap: 14px; }
-  .sc { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 12px; background: #101014; border: 1px solid var(--line); }
+  .sc { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line); }
   .sc b { font-size: 34px; font-weight: 600; line-height: 1; }
-  .sc span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #d4d4da; }
+  .sc span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--tx-1); }
   .sc i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
   .sc small { margin-left: auto; font-size: 11px; color: var(--tx-4); }
   .grp { display: flex; flex-direction: column; gap: 6px; }
   .gh { margin: 4px 0 2px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .row { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 12px; }
-  .lb { font-size: 13px; color: #c9c9cf; display: flex; align-items: baseline; gap: 8px; }
+  .lb { font-size: 13px; color: var(--tx-1); display: flex; align-items: baseline; gap: 8px; }
   .lb small { font-size: 10.5px; color: var(--tx-4); }
-  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0f0f13; border: 1px solid var(--line); }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--sunk); border: 1px solid var(--line); }
   .seg button { flex: 1; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--tx-3); font-size: 12.5px; cursor: pointer; }
-  .seg button:hover { color: #fff; }
-  .seg button.on { background: #24242b; color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px #34343c; }
+  .seg button:hover { color: var(--hi); }
+  .seg button.on { background: var(--on); color: var(--hi); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-3); }
   .bad { border-color: #8a3a40; }
   .err { color: #c0767c; font-size: 12px; margin-top: 6px; display: block; }
   .btns { display: flex; gap: 10px; }

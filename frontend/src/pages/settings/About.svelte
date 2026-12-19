@@ -33,7 +33,7 @@
   .top { display: flex; flex-direction: column; gap: 12px; }
   .top p { margin: 0; color: var(--tx-3); }
   dl { margin: 0; display: flex; flex-direction: column; }
-  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px dashed #26262c; }
+  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px dashed var(--on); }
   dt { font-family: var(--mono); font-size: 13px; color: var(--tx-4); }
   dd { margin: 0; font-size: 13px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
   .au { color: var(--tx); font-weight: 600; }
