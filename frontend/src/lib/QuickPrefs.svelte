@@ -46,12 +46,13 @@
 </div>
 
 <style>
-  .qp { position: relative; flex: none; }
+  /* Los menús se alinean con toda la fila de Bloquear, no con cada botón. */
+  .qp { position: static; flex: none; }
   .qb { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--on); background: none; color: var(--tx-3); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
   .qb:hover, .qb.on { color: var(--hi); border-color: var(--line-3); background: var(--card-2); }
   .lang { font-size: 11.5px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
-  .pop { position: absolute; z-index: 40; right: 0; bottom: calc(100% + 8px); width: 208px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 24px 60px -18px var(--shade); animation: pop .12s ease-out; }
-  .pop.side { right: auto; left: calc(100% + 10px); bottom: 0; }
+  .pop { position: absolute; z-index: 40; left: 0; right: 0; bottom: calc(100% + 8px); padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 24px 60px -18px var(--shade); animation: pop .12s ease-out; }
+  .pop.side { right: auto; left: calc(100% + 10px); bottom: 0; width: 208px; }
   .cap { margin: 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .langs { display: flex; flex-direction: column; gap: 2px; }
   .langs button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--tx-1); font-size: 13px; cursor: pointer; text-align: left; }

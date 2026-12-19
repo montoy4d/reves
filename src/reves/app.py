@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from reves import __version__, api_projects, backups, catalog, files, projects
+from reves import __version__, api_projects, backups, catalog, db, files, projects
 from reves.config import DEFAULT_PORT, allowed_hosts, allowed_origins, default_data_dir
 from reves.vault import Vault, VaultError
 
@@ -248,6 +248,18 @@ def create_app(
     @app.put("/api/settings")
     def put_settings(body: SettingsIn, v: Vault = Depends(session)):
         return v.update_settings(body.model_dump())
+
+    # El recorrido guiado se ofrece una vez por bóveda, no por navegador.
+    @app.get("/api/tour")
+    def tour_state(v: Vault = Depends(session)):
+        with v.conn() as con:
+            return {"seen": db.get_setting(con, "tour_seen") == "1"}
+
+    @app.post("/api/tour/seen")
+    def tour_seen(v: Vault = Depends(session)):
+        with v.conn() as con:
+            db.set_setting(con, "tour_seen", "1")
+        return {"seen": True}
 
     @app.get("/api/security/summary")
     def security_summary(v: Vault = Depends(session)):

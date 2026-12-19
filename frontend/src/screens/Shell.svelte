@@ -92,7 +92,7 @@
   .nv:hover { background: var(--card-2); color: var(--tx); }
   .nv.on { background: var(--raise); color: var(--hi); font-weight: 600; }
   .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
-  .acts { display: flex; gap: 8px; }
+  .acts { position: relative; display: flex; gap: 8px; }
   .acts .lock { flex: 1; min-width: 0; }
   .min .acts { flex-direction: column; align-items: center; }
   .min .acts .lock { flex: none; width: 40px; height: 40px; }

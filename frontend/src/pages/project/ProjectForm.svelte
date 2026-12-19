@@ -14,11 +14,11 @@
   import { untrack } from 'svelte';
   import { post, api, get } from '../../lib/api.js';
 
-  let { project = null, onclose, onsaved } = $props();
+  let { project = null, onclose, onsaved, presetKind = null, presetPtype = null } = $props();
   const editing = !!project;
   const v = (k, d = '') => project?.[k] ?? d;
-  let kind = $state(project?.kind || null);
-  let ptype = $state(project?.practice_type || 'laboratorio');
+  let kind = $state(project?.kind || presetKind || null);
+  let ptype = $state(project?.practice_type || presetPtype || 'laboratorio');
   let f = $state({
     name: v('name'), code: v('code'), service: v('service'), client_type: v('client_type', 'empresa'), location: v('location'),
     company: v('company'), contact_name: v('contact_name'), contact_role: v('contact_role'), contact_email: v('contact_email'),
@@ -52,7 +52,7 @@
   let busy = $state(false);
   let sub = $derived(kind === 'practica' ? ptype : kind);
   const EX = {
-    cliente: { name: 'Plataforma de reservas', notes: 'Contexto del cliente, objetivos o acuerdos de la reunión' },
+    cliente: { name: 'Pentest web · Tu Empresa', notes: 'Contexto del cliente, objetivos o acuerdos de la reunión' },
     bugbounty: { name: 'Programa de Tu Empresa', notes: 'Reglas especiales del programa, cuentas de prueba o ideas por explorar' },
     laboratorio: { name: 'Máquina Linux · Media', notes: 'Técnicas que quieres practicar o lo que aprendiste' },
     ctf: { name: 'picoCTF 2026', notes: 'Reglas del evento, categorías o retos pendientes' },

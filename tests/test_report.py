@@ -147,3 +147,10 @@ def test_library_seeds_in_english(client):
     assert any(i["title"] == "SQL injection" for i in items)
     cmds = client.get("/api/library/commands").json()["items"]
     assert cmds[0]["name"] == "Full TCP port scan"
+
+
+def test_tour_seen_per_vault(client):
+    create(client)
+    assert client.get("/api/tour").json() == {"seen": False}
+    client.post("/api/tour/seen")
+    assert client.get("/api/tour").json() == {"seen": True}

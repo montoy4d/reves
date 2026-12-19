@@ -1,15 +1,15 @@
 <script module>
   // Estado del recorrido guiado, compartido con el botón de ayuda del panel.
-  export const tour = $state({ chooser: false, steps: [], i: 0 });
+  export const tour = $state({ chooser: false, steps: [], i: 0, kind: '' });
   export function openTour() { tour.steps = []; tour.chooser = true; }
 </script>
 
 <script>
   import Icon from './Icon.svelte';
-  import { get } from './api.js';
+  import { get, post } from './api.js';
+  import ProjectForm from '../pages/project/ProjectForm.svelte';
   import { TOURS, buildTour } from './tour.js';
 
-  const KEY = 'reves.tour';
   let rect = $state(null);
   let missing = $state(false);
   let card = $state(null);
@@ -18,16 +18,16 @@
   let vh = $state(window.innerHeight);
   let seq = 0;
 
+  // Se ofrece una vez por bóveda: el estado se guarda cifrado en la bóveda, no en el navegador.
   $effect(() => {
-    let seen = null;
-    try { seen = localStorage.getItem(KEY); } catch {}
-    if (!seen) tour.chooser = true;
+    get('/tour').then((r) => { if (!r.seen) tour.chooser = true; }).catch(() => {});
   });
 
-  function remember() { try { localStorage.setItem(KEY, 'visto'); } catch {} }
-  function close() { tour.chooser = false; tour.steps = []; rect = null; remember(); }
+  function remember() { post('/tour/seen').catch(() => {}); }
+  function close() { tour.chooser = false; tour.steps = []; rect = null; creating = null; remember(); }
 
-  async function start(kind) {
+  let creating = $state(null);
+  async function projectIds() {
     let ids = {};
     try {
       const { items } = await get('/projects');
@@ -39,10 +39,28 @@
         laboratorio: first((p) => p.practice_type === 'laboratorio'),
       };
     } catch {}
+    return ids;
+  }
+  async function start(kind) {
+    const ids = await projectIds();
     tour.chooser = false;
+    tour.kind = kind;
     tour.steps = buildTour(kind, ids);
     tour.i = 0;
     remember();
+  }
+  // Crear el proyecto sin salir del recorrido: al guardarlo, el recorrido sigue dentro de él.
+  async function created() {
+    creating = null;
+    const ids = await projectIds();
+    const i = tour.i;
+    tour.steps = buildTour(tour.kind, ids);
+    tour.i = Math.min(i + (tour.steps[i]?.center ? 1 : 0), tour.steps.length - 1);
+  }
+  function skipPart() {
+    const cur = step?.sec;
+    const n = tour.steps.findIndex((x, j) => j > tour.i && x.sec !== cur);
+    tour.i = n === -1 ? tour.steps.length - 1 : n;
   }
 
   let step = $derived(tour.steps[tour.i]);
@@ -91,7 +109,7 @@
   function next() { if (tour.i < tour.steps.length - 1) tour.i++; else close(); }
   function back() { if (tour.i > 0) tour.i--; }
   function key(e) {
-    if (!step && !tour.chooser) return;
+    if (creating || (!step && !tour.chooser)) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (step && (e.key === 'ArrowRight' || e.key === 'Enter')) { e.preventDefault(); next(); }
     else if (step && e.key === 'ArrowLeft') { e.preventDefault(); back(); }
@@ -117,6 +135,8 @@
     </div>
     <button class="skip" onclick={close}>Ahora no</button>
   </div>
+{:else if creating}
+  <ProjectForm presetKind={creating.kind} presetPtype={creating.ptype || null} onclose={() => (creating = null)} onsaved={created} />
 {:else if step}
   {#if rect}
     <div class="hole" style="left:{rect.left - PAD}px;top:{rect.top - PAD}px;width:{rect.width + PAD * 2}px;height:{rect.height + PAD * 2}px"></div>
@@ -128,12 +148,21 @@
     style="left:{pos.left}px;top:{pos.top}px;width:{W}px" bind:this={card} bind:clientHeight={cardH}>
     <div class="th">
       <span class="n mono">{String(tour.i + 1).padStart(2, '0')}<i>/</i>{String(tour.steps.length).padStart(2, '0')}</span>
-      <button class="x" onclick={close} aria-label="Salir del recorrido"><Icon name="x" size={14} /></button>
+      <button class="sk" onclick={close}>Saltar recorrido<Icon name="x" size={13} /></button>
     </div>
     <h3 id="tip-t">{step.title}</h3>
     <p>{step.text}</p>
-    {#if missing}
+    {#if missing && !step.create}
       <div class="miss"><Icon name="info" size={14} /><span>Esta parte aparece cuando creas un proyecto que la use. Después, abre de nuevo el recorrido con el botón de ayuda (?) del panel para verla en acción.</span></div>
+    {/if}
+    {#if step.create && (missing || step.center)}
+      <div class="mk">
+        {#if missing}<span>Esta pestaña aparece dentro de un proyecto. Créalo ahora y te la muestro en acción.</span>{/if}
+        <div class="mkb">
+          <button class="btn sm" onclick={() => (creating = step.create)}><Icon name="plus" size={14} width={2.4} />Crear proyecto ahora</button>
+          <button class="btn ghost sm" onclick={skipPart}>Omitir esta parte</button>
+        </div>
+      </div>
     {/if}
     <div class="bar"><i style="width:{((tour.i + 1) / tour.steps.length) * 100}%"></i></div>
     <div class="tf">
@@ -168,6 +197,11 @@
   .th { display: flex; align-items: center; justify-content: space-between; }
   .n { font-size: 11.5px; color: var(--red); }
   .n i { color: var(--tx-5); font-style: normal; }
+  .sk { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--tx-4); font-size: 12px; cursor: pointer; }
+  .sk:hover { color: var(--hi); border-color: var(--line-2); }
+  .mk { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 12px; border-radius: 10px; background: var(--tint); border: 1px solid var(--tint-line); }
+  .mk span { font-size: 12.5px; line-height: 1.5; color: var(--tx-1); }
+  .mkb { display: flex; gap: 8px; flex-wrap: wrap; }
   .x { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--tx-4); cursor: pointer; }
   .x:hover { color: var(--hi); border-color: var(--line-2); }
   .tip h3 { margin: 0; font-size: 17px; }
