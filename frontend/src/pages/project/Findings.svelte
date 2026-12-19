@@ -10,7 +10,7 @@
   import CvssPicker from '../../lib/CvssPicker.svelte';
   import EvidenceThumb from '../../lib/EvidenceThumb.svelte';
   import { SEVERITY, FINDING_STATUS } from '../../lib/labels.js';
-  import { CWES } from '../../lib/cvss.js';
+  import { CWES } from '../../lib/cwe.js';
   import { get, post, api, upload } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -85,7 +85,7 @@
 
 {#if data && !data.items.length}
   <Empty icon="alert" title="Sin hallazgos todavía"
-    text="Registra cada vulnerabilidad con su severidad (puedes calcular el CVSS 3.1), el activo afectado y sus evidencias. De aquí sale el informe.">
+    text="Registra cada vulnerabilidad con su severidad (puedes calcular el CVSS 4.0), el activo afectado y sus evidencias. De aquí sale el informe.">
     {#snippet action()}<button class="btn sm" onclick={() => (adding = true)}><Icon name="plus" size={15} width={2.4} />Nuevo hallazgo</button>{/snippet}
   </Empty>
 {:else if data}
@@ -132,9 +132,9 @@
           <div class="field"><span class="lb">Severidad</span>
             {#if d.cvss_vector}<div class="ro"><i style="background:{SEVERITY[d.severity].solid}"></i>{SEVERITY[d.severity].label}<small>según CVSS</small></div>
             {:else}<Select bind:value={d.severity} options={sevOpts} onchange={(v) => save({ severity: v })} />{/if}</div>
-          <div class="field"><span class="lb">CVSS 3.1</span>
+          <div class="field"><span class="lb">CVSS 4.0</span>
             <button class="cvb" onclick={() => (cvssOpen = true)}>
-              {#if d.cvss_vector}<b class="mono">{d.cvss_score.toFixed(1)}</b><span class="mono">{d.cvss_vector.replace('CVSS:3.1/', '')}</span>
+              {#if d.cvss_vector}<b class="mono">{d.cvss_score.toFixed(1)}</b><span class="mono">{d.cvss_vector.replace(/^CVSS:4\.0\//, '')}</span>
               {:else}<span class="ph">Calcular</span>{/if}<Icon name="sliders" size={14} />
             </button></div>
           <div class="field"><label for="fs">Estado</label><Select id="fs" bind:value={d.status} options={statusOpts} onchange={(v) => save({ status: v })} /></div>
@@ -184,7 +184,7 @@
     <form class="nf" onsubmit={create}>
       <div class="field"><label for="nt">Título</label><input id="nt" class="input" bind:value={nf.title} placeholder="IDOR permite ver facturas de otros clientes" required /></div>
       <div class="field"><label for="ns">Severidad inicial</label><Select id="ns" bind:value={nf.severity} options={sevOpts} /></div>
-      <p class="muted sm">Después puedes calcular el CVSS 3.1: la severidad se ajusta sola al puntaje.</p>
+      <p class="muted sm">Después puedes calcular el CVSS 4.0: la severidad se ajusta sola al puntaje.</p>
       <div class="btns"><button type="button" class="btn ghost sm" onclick={() => (adding = false)}>Cancelar</button><button class="btn sm" disabled={!nf.title.trim()}>Crear hallazgo</button></div>
     </form>
   </Modal>

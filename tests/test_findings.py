@@ -5,21 +5,25 @@ from .test_notes_log import PNG
 from .test_projects import new_project
 
 
+# Puntajes publicados (NVD, CNAs) para vectores reales; la calculadora debe dar lo mismo.
 @pytest.mark.parametrize(
     ("vector", "score"),
     [
-        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8),
-        ("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N", 6.5),
-        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", 6.1),
-        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", 10.0),
-        ("CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N", 1.6),
-        ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", 9.3),
+        ("CVSS:4.0/AV:L/AC:H/AT:P/PR:L/UI:A/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", 5.4),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N", 7.1),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N", 5.1),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N", 5.3),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N", 5.1),
+        ("CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N/E:U", 6.5),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H", 10.0),
+        ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N", 0.0),
     ],
 )
-def test_cvss31(vector, score):
-    from reves import findings
+def test_cvss40(vector, score):
+    from reves import cvss4
 
-    assert findings.cvss31(vector) == score
+    assert cvss4.score(vector) == score
 
 
 def test_findings_flow(client):
@@ -29,10 +33,17 @@ def test_findings_flow(client):
     f = client.post(base, json={"title": "IDOR en facturas", "asset": "api.tuempresa.com"}).json()
     assert f["code"] == "H-01" and f["status"] == "abierto"
     f = client.patch(
-        f"{base}/{f['id']}", json={"cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"}
+        f"{base}/{f['id']}",
+        json={"cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"},
     ).json()
-    assert f["cvss_score"] == 6.5 and f["severity"] == "media"
-    assert client.patch(f"{base}/{f['id']}", json={"cvss_vector": "CVSS:3.1/x"}).status_code == 400
+    assert f["cvss_score"] == 7.1 and f["severity"] == "alta"
+    assert (
+        client.patch(
+            f"{base}/{f['id']}",
+            json={"cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"},
+        ).status_code
+        == 400
+    )
     g = client.post(base, json={"title": "SQLi", "severity": "critica"}).json()
     assert g["code"] == "H-02"
     d = client.get(base).json()

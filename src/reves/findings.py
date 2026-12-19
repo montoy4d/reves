@@ -1,12 +1,11 @@
-"""Hallazgos del pentest (con CVSS 3.1) y evidencias cifradas ligadas a hallazgos,
+"""Hallazgos del pentest (con CVSS 4.0) y evidencias cifradas ligadas a hallazgos,
 reportes de bug bounty o entradas de la bitácora."""
 
-import math
 import re
 import uuid
 from typing import TYPE_CHECKING
 
-from reves import db, files
+from reves import cvss4, db, files
 from reves.projects import ProjectError, now
 
 if TYPE_CHECKING:
@@ -28,38 +27,16 @@ TEXT_FIELDS = (
     ("retest_note", 5000, "La nota del re-test"),
 )
 
-# --- CVSS 3.1 (puntaje base, según la especificación de FIRST) ---------------------------
-_W = {
-    "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2},
-    "AC": {"L": 0.77, "H": 0.44},
-    "UI": {"N": 0.85, "R": 0.62},
-    "C": {"H": 0.56, "L": 0.22, "N": 0.0},
-    "I": {"H": 0.56, "L": 0.22, "N": 0.0},
-    "A": {"H": 0.56, "L": 0.22, "N": 0.0},
-}
-CVSS_RE = re.compile(
-    r"^CVSS:3\.1/AV:[NALP]/AC:[LH]/PR:[NLH]/UI:[NR]/S:[UC]/C:[HLN]/I:[HLN]/A:[HLN]$"
-)
 
-
-def _roundup(x: float) -> float:
-    i = round(x * 100000)
-    return i / 100000.0 if i % 10000 == 0 else (math.floor(i / 10000) + 1) / 10.0
-
-
-def cvss31(vector: str) -> float:
-    if not CVSS_RE.match(vector):
-        raise ProjectError("Vector CVSS 3.1 no válido.")
-    m = dict(part.split(":") for part in vector.split("/")[1:])
-    changed = m["S"] == "C"
-    pr = {"N": 0.85, "L": 0.68 if changed else 0.62, "H": 0.5 if changed else 0.27}[m["PR"]]
-    iss = 1 - (1 - _W["C"][m["C"]]) * (1 - _W["I"][m["I"]]) * (1 - _W["A"][m["A"]])
-    impact = 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15 if changed else 6.42 * iss
-    expl = 8.22 * _W["AV"][m["AV"]] * _W["AC"][m["AC"]] * pr * _W["UI"][m["UI"]]
-    if impact <= 0:
-        return 0.0
-    total = 1.08 * (impact + expl) if changed else impact + expl
-    return _roundup(min(total, 10))
+# --- CVSS 4.0 (cálculo oficial en reves/cvss4.py) -----------------------------------------
+def cvss40(vector: str) -> float:
+    try:
+        return cvss4.score(vector)
+    except ValueError:
+        raise ProjectError(
+            "Vector CVSS 4.0 no válido. Ejemplo: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H"
+            "/SC:N/SI:N/SA:N"
+        ) from None
 
 
 def severity_of(score: float) -> str:
@@ -110,7 +87,7 @@ def _clean(data: dict) -> dict:
     if "cvss_vector" in data:
         vec = str(data["cvss_vector"] or "").strip()
         if vec:
-            out["cvss_score"] = cvss31(vec)
+            out["cvss_score"] = cvss40(vec)
             # Con CVSS, la severidad sale del puntaje (no se contradicen).
             out["severity"] = severity_of(out["cvss_score"])
         else:
