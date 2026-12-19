@@ -5,6 +5,7 @@ import io
 import re
 import uuid
 from datetime import date, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from docx import Document
@@ -32,6 +33,7 @@ SEV_HEX = {
 FONT = "Arial"
 MONO = "Consolas"
 MAX_TEMPLATE = 20 * 1024 * 1024
+LOGO = Path(__file__).parent / "assets" / "reves-logo.png"
 
 T = {
     "es": {
@@ -629,8 +631,11 @@ def build_default(vault: "Vault", pid: str) -> tuple[str, bytes]:
             p0.add_run().add_picture(io.BytesIO(_blob(vault, b["logo"])), height=Mm(14))
         except Exception:  # noqa: BLE001
             _run(p0, brand, 15, bold=True, color="FFFFFF")
-    else:
+    elif b["company"] or b["name"]:
         _run(p0, brand, 15, bold=True, color="FFFFFF")
+    else:
+        # Sin marca configurada: el logotipo de Reves.
+        p0.add_run().add_picture(str(LOGO), height=Mm(8))
     pc = cell.add_paragraph()
     _run(pc, t["conf"], 7.5, bold=True, color="A5A5AD", mono=True)
     pk = cell.add_paragraph()

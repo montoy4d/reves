@@ -2,69 +2,77 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
-  <img src="assets/logo-light.png" alt="revǝs" width="360">
+  <img src="assets/logo-light.png" alt="Reves" width="340">
 </picture>
 
 **El expediente completo de cada pentest, local y cifrado.**
 
-![Estado](https://img.shields.io/badge/estado-en%20desarrollo-e0343f?style=flat-square)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-1a1a1e?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-1a1a1e?style=flat-square)
+![Idiomas](https://img.shields.io/badge/idiomas-ES%20%7C%20EN-1a1a1e?style=flat-square)
 
 </div>
 
 ---
 
-Reves es una aplicación web open source que corre en tu equipo y guarda todo lo de un pentest en un solo lugar: desde el primer contacto con el cliente hasta el cierre del caso. Sirve para proyectos de clientes, programas de bug bounty, laboratorios, CTF o tu propio entorno.
+Reves es una aplicación open source para gestionar pentests. Corre en tu propio equipo y reúne en un solo lugar todo lo de cada proyecto: alcance, documentos firmados, bitácora, hallazgos, evidencias, notas e informe final. Nada sale de tu equipo y todo se guarda cifrado.
 
-> Reves está en desarrollo. Esta es la base del proyecto; las funciones se irán agregando por etapas.
+Sirve para servicios a clientes, programas de bug bounty y práctica (laboratorios, CTF o tu propio entorno). Cada tipo de proyecto tiene sus propias etapas y pestañas.
 
-## Qué resuelve
+<p align="center"><img src="assets/screenshot.png" alt="Hallazgos de un proyecto en Reves" width="860"></p>
 
-Un pentest suele quedar repartido en carpetas sin estructura, notas en varias aplicaciones y documentos perdidos en el correo. Reves lo reúne todo en un expediente por proyecto:
+## Qué incluye
 
-| Módulo | Qué guarda |
-|---|---|
-| Proyectos | Clientes, bug bounty y práctica (laboratorios, CTF o entorno propio), cada uno con sus propias etapas |
-| Reportes | En bug bounty: cada reporte enviado, su estado en la plataforma y su recompensa |
-| Alcance | Activos dentro y fuera del alcance, y las condiciones de la prueba |
-| Documentos | NDA, propuesta, alcance, carta de autorización y cualquier anexo, con su vigencia |
-| Bitácora | Fecha, hora, IP de origen y actividad, como respaldo ante el cliente |
-| Notas | Notas en markdown con código y capturas |
-| Herramientas | Los resultados de cada herramienta, organizados como tú decidas |
-| Hallazgos | Severidad con CVSS, evidencias y recomendación |
-| Evidencias | Archivos cifrados con su huella sha256 |
-| Informe | Exportación con tu propia plantilla de Word o en formato simple |
-
-## Seguridad
-
-- Solo escucha en `127.0.0.1`; nunca en la red local ni en internet.
-- Contraseña maestra (Argon2id) y base de datos cifrada con SQLCipher.
-- PIN para desbloquear rápido y clave de recuperación que se muestra una sola vez.
-- Bloqueo automático por inactividad y contraseña maestra cada 12 horas.
-- Copia de seguridad automática diaria.
-- Sin telemetría ni conexiones externas.
-
-¿Encontraste una vulnerabilidad? Lee [SECURITY.md](SECURITY.md).
+- **Proyectos por etapas**: de contacto a cierre en clientes, con re-test opcional. Reves no deja pasar a Ejecución sin los documentos obligatorios firmados.
+- **Alcance y documentos**: activos dentro y fuera del alcance, condiciones de la prueba, NDA, autorización y anexos con su vigencia.
+- **Bitácora**: fecha, hora, IP de origen, objetivo y actividad de cada prueba, con sesiones y aviso cuando un objetivo está fuera del alcance.
+- **Hallazgos con CVSS 4.0**: calculadora integrada, CWE, pasos, impacto, recomendación y estado de re-test.
+- **Evidencias**: capturas y archivos cifrados, vinculados a cada hallazgo y a la entrada de la bitácora donde se obtuvieron.
+- **Informe para el cliente**: en PDF o Word, en español o inglés, con tu logo y tus colores. También puedes usar tu propia plantilla de Word.
+- **Bug bounty**: reportes enviados, su estado en la plataforma y tus recompensas.
+- **CTF y laboratorios**: retos, flags, archivos y write-ups exportables a Markdown o PDF.
+- **Plantillas**: una biblioteca de hallazgos reutilizables y tus comandos con variables, que cada proyecto rellena con su objetivo.
+- **Notas en Markdown** con capturas y GIFs, por proyecto o generales.
+- **Tema oscuro y claro**, interfaz en español e inglés.
 
 ## Instalación
 
-Requiere Python 3.11 o superior y [pipx](https://pipx.pypa.io).
+Necesitas Python 3.11 o superior y [pipx](https://pipx.pypa.io).
 
 ```bash
 pipx install git+https://github.com/montoy4d/reves.git
 reves
 ```
 
-Reves abre tu navegador en `http://127.0.0.1:7340`. La primera vez te guía para crear tu bóveda: contraseña maestra, PIN y clave de recuperación.
+Reves abre tu navegador en `http://127.0.0.1:7340`. La primera vez te guía para crear tu bóveda: contraseña maestra, PIN y clave de recuperación. Guarda esa clave fuera de tu equipo: es la única forma de recuperar tus datos si olvidas la contraseña.
 
-| Opción | Uso |
-|---|---|
-| `reves --port 7341` | Cambia el puerto |
-| `reves --data-dir RUTA` | Usa otra carpeta de datos (por defecto `~/.reves`) |
-| `reves --no-browser` | No abre el navegador |
+Para actualizar, repite la instalación con `--force`:
 
-### Para desarrollo
+```bash
+pipx install --force git+https://github.com/montoy4d/reves.git
+```
+
+Opciones útiles:
+
+- `reves --port 7341` usa otro puerto.
+- `reves --data-dir RUTA` usa otra carpeta de datos (por defecto `~/.reves`).
+- `reves --no-browser` no abre el navegador.
+
+## Seguridad
+
+- Solo escucha en `127.0.0.1`: no es accesible desde la red local ni desde internet.
+- Base de datos cifrada con SQLCipher y archivos cifrados con AES-256-GCM. La llave se deriva de tu contraseña maestra con Argon2id y solo vive en memoria mientras Reves está abierto.
+- PIN para volver rápido tras un bloqueo por inactividad; la contraseña maestra se pide al iniciar y cada 12 horas.
+- Copia de seguridad automática diaria y exportación de toda la bóveda en un archivo `.reves`, que sigue cifrado.
+- Sin telemetría, sin cuentas y sin conexiones externas.
+
+Si encuentras una vulnerabilidad, repórtala de forma privada siguiendo [SECURITY.md](SECURITY.md).
+
+## Uso responsable
+
+Reves es una herramienta de organización para pruebas de seguridad autorizadas. Prueba solo sistemas para los que tengas permiso por escrito.
+
+## Desarrollo
 
 ```bash
 git clone https://github.com/montoy4d/reves.git && cd reves
@@ -73,23 +81,20 @@ pip install -e ".[dev]"
 pytest
 ```
 
-La interfaz vive en `frontend/` (Svelte). Para recompilarla: `cd frontend && npm install && npm run build`.
+El backend usa FastAPI y la interfaz está hecha en Svelte, dentro de `frontend/`. Para recompilarla:
 
-## Hoja de ruta
+```bash
+cd frontend && npm install && npm run build
+```
 
-- [x] Base del proyecto
-- [x] Contraseña maestra, PIN, clave de recuperación, cifrado y respaldos
-- [x] Proyectos, alcance y documentos (con archivos cifrados)
-- [ ] Bitácora y notas
-- [ ] Hallazgos y evidencias
-- [ ] Herramientas, informes y portal del cliente
+Las ideas y correcciones son bienvenidas: lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de abrir un pull request.
 
 ## Licencia y marca
 
-Código bajo [licencia MIT](LICENSE). El nombre "Reves" y su logotipo son marca de Montoy4d: lee [TRADEMARK.md](TRADEMARK.md).
+El código está bajo [licencia MIT](LICENSE). El nombre «Reves» y su logotipo son marca de Montoy4d: lee [TRADEMARK.md](TRADEMARK.md). Los componentes de terceros se detallan en [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 
 <div align="center">
-<sub>Creado por <b>Adrián Montoya</b></sub>
+<sub>Creado por <b>Adrián Montoya</b> · <a href="https://montoy4d.com">montoy4d.com</a></sub>
 </div>

@@ -1,6 +1,7 @@
 // Informe de pentest listo para el cliente: portada oscura con tu marca, páginas interiores
 // blancas en A4, encabezado y pie de confidencialidad, y todas las secciones armadas con los
 // datos del proyecto. Se usa igual para la vista previa y para el PDF.
+import REVES_LOGO from '../../public/reves.svg?raw';
 import { render } from './markdown.js';
 import { fontFaces, MD_CSS } from './printDoc.js';
 
@@ -139,7 +140,9 @@ export function buildReport(d, opts = {}) {
   const inScope = d.scope.filter((s) => s.in_scope);
   const outScope = d.scope.filter((s) => !s.in_scope);
   const reportDate = cfg.report_date || p.report_date || new Date().toISOString().slice(0, 10);
-  const logo = b.logo ? `<img class="logo" src="/api/files/${esc(b.logo)}" alt="">` : `<span class="wm">${esc(brandName)}</span>`;
+  // Sin logo propio: el nombre de tu marca; sin marca configurada, el logotipo de Reves.
+  const logo = b.logo ? `<img class="logo" src="/api/files/${esc(b.logo)}" alt="">`
+    : (b.company || b.name) ? `<span class="wm">${esc(brandName)}</span>` : `<span class="rv">${REVES_LOGO}</span>`;
 
   // Numeración de secciones según las que estén activas.
   const order = [];
@@ -320,6 +323,7 @@ body { font: 10pt/1.6 Inter, system-ui, sans-serif; color: #1d1d22; -webkit-prin
 .ctop { position: relative; display: flex; justify-content: space-between; align-items: center; }
 .logo { max-height: 15mm; max-width: 70mm; object-fit: contain; }
 .wm { font: 800 15pt Inter, sans-serif; letter-spacing: -.3pt; }
+.rv svg { display: block; height: 22pt; width: auto; }
 .conf { font: 600 7.5pt 'JetBrains Mono', monospace; letter-spacing: 2pt; text-transform: uppercase; color: #a5a5ad; padding: 4pt 9pt; border: 1px solid #34343c; border-radius: 3pt; }
 .cmid { position: relative; margin-top: auto; }
 .kick { margin: 0 0 10pt; font: 600 8.5pt 'JetBrains Mono', monospace; letter-spacing: 2pt; text-transform: uppercase; color: #9a9aa3; }
