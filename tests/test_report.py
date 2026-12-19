@@ -139,3 +139,11 @@ def test_to_library_updates_same_title(client):
     client.patch(f"/api/projects/{pid}/findings/{f['id']}", json={"impact": "Nuevo"})
     b = client.post(f"/api/projects/{pid}/findings/{f['id']}/to-library").json()
     assert a["id"] == b["id"] and b["updated"] and b["impact"] == "Nuevo"
+
+
+def test_library_seeds_in_english(client):
+    create(client)
+    items = client.get("/api/library/findings", params={"lang": "en"}).json()["items"]
+    assert any(i["title"] == "SQL injection" for i in items)
+    cmds = client.get("/api/library/commands").json()["items"]
+    assert cmds[0]["name"] == "Full TCP port scan"

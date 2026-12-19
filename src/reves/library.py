@@ -124,6 +124,125 @@ SEED = [
     },
 ]
 
+# La misma biblioteca en inglés: se usa si la interfaz está en inglés la primera vez que se abre.
+SEED_EN = [
+    {
+        "title": "Insecure direct object reference (IDOR)",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "cwe": "CWE-639 · Authorization bypass through user-controlled key",
+        "description": "The application returns resources based on an identifier sent by the user without verifying that the resource belongs to them or that they are allowed to see it.",
+        "impact": "An authenticated user can access other users' information by changing the identifier in the request, exposing personal or confidential data.",
+        "steps": "1. Log in as user A and open one of your own resources.\n2. Intercept the request and note the identifier.\n3. Replace it with the identifier of a resource owned by user B.\n4. Observe that the server responds with user B's data.",
+        "recommendation": "Validate on the server, on every request, that the requested resource belongs to the session user or that they have explicit permission. Use unpredictable identifiers only as an additional defense.",
+        "refs": "- OWASP Top 10:2021 · A01 Broken Access Control\n- OWASP WSTG · ATHZ-04",
+    },
+    {
+        "title": "SQL injection",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "cwe": "CWE-89 · SQL injection",
+        "description": "An application parameter is included in an SQL query without validation, which allows its logic to be altered.",
+        "impact": "An attacker can read, modify or delete database information and, depending on the configuration, execute commands on the server.",
+        "steps": "1. Send a single quote in the affected parameter.\n2. Observe the syntax error or the change in behavior.\n3. Confirm the injection with a boolean or time-based condition.",
+        "recommendation": "Use parameterized queries or an ORM for all data access. Apply least privilege to the database account and don't show detailed errors to users.",
+        "refs": "- OWASP Top 10:2021 · A03 Injection\n- OWASP Cheat Sheet · SQL Injection Prevention",
+    },
+    {
+        "title": "Reflected cross-site scripting (XSS)",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N",
+        "cwe": "CWE-79 · Cross-site scripting (XSS)",
+        "description": "A request parameter is reflected in the HTML response without encoding, which allows JavaScript to be injected.",
+        "impact": "An attacker can run code in the victim's browser through a crafted link: steal the session, change the content or perform actions on their behalf.",
+        "steps": "1. Send a test string in the affected parameter.\n2. Check that it is reflected unencoded in the response.\n3. Confirm execution with a harmless payload, for example `alert(document.domain)`.",
+        "recommendation": "Encode output for its context (HTML, attribute, JavaScript, URL). Apply a restrictive Content-Security-Policy and mark session cookies as HttpOnly.",
+        "refs": "- OWASP Top 10:2021 · A03 Injection\n- OWASP Cheat Sheet · XSS Prevention",
+    },
+    {
+        "title": "Stored cross-site scripting (XSS)",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:N/VA:N/SC:H/SI:H/SA:N",
+        "cwe": "CWE-79 · Cross-site scripting (XSS)",
+        "description": "The application stores content submitted by a user and shows it to other users without encoding, which allows persistent JavaScript to be injected.",
+        "impact": "Any user who views the content runs the attacker's code, allowing sessions to be stolen, including administrators', or actions to be performed on their behalf.",
+        "steps": "1. Save a test payload in the affected field.\n2. Open the page that shows the content with another user.\n3. Observe that the code runs.",
+        "recommendation": "Encode output for its context, sanitize allowed HTML with a proven library and apply a restrictive Content-Security-Policy.",
+        "refs": "- OWASP Top 10:2021 · A03 Injection\n- OWASP Cheat Sheet · XSS Prevention",
+    },
+    {
+        "title": "Default credentials",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        "cwe": "CWE-1392 · Use of default credentials",
+        "description": "A service or administration panel accepts its factory credentials.",
+        "impact": "Anyone with network access can take control of the affected service.",
+        "steps": "1. Identify the product and its version.\n2. Try the credentials documented by the vendor.\n3. Confirm administrative access.",
+        "recommendation": "Change all default credentials before putting a system into production, restrict access to administration panels and review the inventory regularly.",
+        "refs": "- OWASP Top 10:2021 · A07 Identification and Authentication Failures",
+    },
+    {
+        "title": "No limit on login attempts",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+        "cwe": "CWE-307 · Improper restriction of excessive authentication attempts",
+        "description": "The login form doesn't limit or delay failed attempts.",
+        "impact": "It makes brute-force and credential-stuffing attacks against user accounts easier.",
+        "steps": "1. Send several failed attempts in a row for the same account.\n2. Observe that the server doesn't block, delay or ask for an additional challenge.",
+        "recommendation": "Limit attempts per account and per source, add progressive delays, offer multi-factor authentication and alert on anomalous patterns.",
+        "refs": "- OWASP WSTG · ATHN-03\n- NIST SP 800-63B",
+    },
+    {
+        "title": "User enumeration",
+        "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+        "cwe": "CWE-204 · Observable response discrepancy",
+        "description": "The application responds differently when a user exists and when it doesn't, in login, registration or password recovery.",
+        "impact": "An attacker can obtain a list of valid users and use it in brute-force or social engineering attacks.",
+        "steps": "1. Send the request with an existing user and with a non-existent one.\n2. Compare the messages, status codes or response times.",
+        "recommendation": "Return the same message and the same response time in every case, for example: «If the account exists, you will receive an email».",
+        "refs": "- OWASP WSTG · IDNT-04",
+    },
+    {
+        "title": "Missing security headers",
+        "severity": "baja",
+        "cwe": "CWE-16 · Configuration",
+        "description": "Server responses don't include recommended security headers, such as Content-Security-Policy, Strict-Transport-Security or X-Content-Type-Options.",
+        "impact": "It weakens browser defenses against XSS, clickjacking and HTTP downgrade attacks.",
+        "steps": "1. Review the response headers of the main pages.\n2. Note the missing or misconfigured headers.",
+        "recommendation": "Configure the Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy and frame-ancestors headers in the web server or the application.",
+        "refs": "- OWASP Secure Headers Project",
+    },
+    {
+        "title": "Components with known vulnerabilities",
+        "severity": "media",
+        "cwe": "CWE-1104 · Use of unmaintained third-party components",
+        "description": "Software versions or libraries with public vulnerabilities were identified.",
+        "impact": "An attacker can exploit documented vulnerabilities, sometimes with public exploits, against the affected component.",
+        "steps": "1. Identify the component and its version.\n2. Check the version against vulnerability databases (CVE).",
+        "recommendation": "Update the component to a supported version, keep an inventory of dependencies and subscribe to the vendor's security advisories.",
+        "refs": "- OWASP Top 10:2021 · A06 Vulnerable and Outdated Components",
+    },
+    {
+        "title": "Weak TLS configuration",
+        "severity": "baja",
+        "cwe": "CWE-326 · Inadequate encryption strength",
+        "description": "The server accepts obsolete protocol versions or cipher suites.",
+        "impact": "It weakens the confidentiality of communications against attackers with a privileged position on the network.",
+        "steps": "1. Analyze the service's TLS configuration with testssl.sh or a similar tool.\n2. Note the weak protocols and suites accepted.",
+        "recommendation": "Disable TLS 1.0 and 1.1 and weak suites; use TLS 1.2 or later with modern suites and HSTS.",
+        "refs": "- Mozilla SSL Configuration Generator",
+    },
+]
+COMMAND_NAMES_EN = [
+    "Full TCP port scan",
+    "Versions and default scripts",
+    "UDP scan (top 100)",
+    "Passive subdomains",
+    "Live web hosts",
+    "Directory fuzzing",
+    "Template scan",
+    "SQL injection in a parameter",
+    "TLS configuration",
+    "HTTP headers",
+    "SMB shares",
+    "BloodHound collection",
+    "Reverse shell listener",
+]
+
 # Comandos frecuentes. Variables: {objetivo}, {url}, {dominio}, {puerto}, {lhost}, {wordlist}, {usuario}.
 COMMANDS = [
     (
@@ -215,10 +334,11 @@ def _clean(data: dict) -> dict:
     return out
 
 
-def _seed(con) -> None:
+def _seed(con, lang: str = "es") -> None:
     if db.get_setting(con, "library_seeded") == "1":
         return
-    for item in SEED:
+    en = lang == "en"
+    for item in SEED_EN if en else SEED:
         f = _clean({"severity": "media", **item})
         row = {"id": uuid.uuid4().hex, "created_at": now(), "updated_at": now(), **f}
         cols = ", ".join(row)
@@ -227,6 +347,7 @@ def _seed(con) -> None:
             row,
         )
     for i, (name, tool, cmd, cat) in enumerate(COMMANDS):
+        name = COMMAND_NAMES_EN[i] if en else name
         con.execute(
             "INSERT INTO commands(id, name, tool, command, category, position, created_at) "
             "VALUES(?, ?, ?, ?, ?, ?, ?)",
@@ -236,9 +357,9 @@ def _seed(con) -> None:
 
 
 # --- hallazgos ------------------------------------------------------------------------
-def list_templates(vault: "Vault") -> list[dict]:
+def list_templates(vault: "Vault", lang: str = "es") -> list[dict]:
     with vault.conn() as con:
-        _seed(con)
+        _seed(con, lang)
         return db.rows(
             con.execute(
                 "SELECT * FROM finding_templates ORDER BY "  # noqa: S608 - ORDER es una constante
@@ -350,9 +471,9 @@ CATEGORIES = (
 VARS = ("objetivo", "url", "dominio", "puerto", "lhost", "wordlist", "usuario")
 
 
-def list_commands(vault: "Vault") -> list[dict]:
+def list_commands(vault: "Vault", lang: str = "es") -> list[dict]:
     with vault.conn() as con:
-        _seed(con)
+        _seed(con, lang)
         return db.rows(con.execute("SELECT * FROM commands ORDER BY position, created_at"))
 
 

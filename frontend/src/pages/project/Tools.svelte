@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Herramientas: tus comandos rellenados con los datos del proyecto, listos para copiar.
   import Icon from '../../lib/Icon.svelte';
   import Combobox from '../../lib/Combobox.svelte';
@@ -35,7 +36,7 @@
   $effect(() => {
     (async () => {
       const [c, s, l] = await Promise.all([
-        get('/library/commands'),
+        get(`/library/commands?lang=${loc()}`),
         p.practice_type === 'ctf' ? Promise.resolve({ items: [] }) : get(`/projects/${p.id}/scope`),
         canLog ? get(`/projects/${p.id}/log`) : Promise.resolve({ ips: [] }),
       ]);

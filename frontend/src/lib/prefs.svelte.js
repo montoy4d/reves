@@ -7,10 +7,9 @@ export const THEMES = [
   { id: 'dark', label: 'Oscuro', icon: 'moon' },
   { id: 'light', label: 'Claro', icon: 'sun' },
 ];
-// El idioma de la interfaz llega en una próxima entrega; la preferencia ya se guarda.
 export const LANGS = [
   { id: 'es', label: 'Español', ready: true },
-  { id: 'en', label: 'English', ready: false },
+  { id: 'en', label: 'English', ready: true },
   { id: 'pt', label: 'Português', ready: false },
   { id: 'fr', label: 'Français', ready: false },
 ];
@@ -21,4 +20,5 @@ export function applyTheme() {
   if (meta) meta.content = prefs.theme === 'light' ? '#f3f3f5' : '#0d0d10';
 }
 export function setTheme(t) { prefs.theme = t; write('reves.theme', t); applyTheme(); }
-export function setLang(l) { prefs.lang = l; write('reves.lang', l); document.documentElement.lang = l; }
+// Cambiar el idioma recarga la vista: la sesión de la bóveda sigue abierta.
+export function setLang(l) { if (l === prefs.lang) return; write('reves.lang', l); location.reload(); }

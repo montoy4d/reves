@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Evidencias del proyecto: capturas y archivos cifrados, ligados a un hallazgo (o a un reporte
   // en bug bounty) y, si quieres, a la entrada de la bitácora donde se obtuvieron.
   import Icon from '../../lib/Icon.svelte';
@@ -35,7 +36,7 @@
 
   const linkKey = bb ? 'report_id' : 'finding_id';
   let targetOpts = $derived([{ value: '', label: bb ? 'Sin reporte' : 'Sin hallazgo' }, ...targets.map((t) => ({ value: t.id, label: t.label, color: SEVERITY[t.sev]?.solid }))]);
-  const t2 = (iso) => new Date(iso).toLocaleString('es', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const t2 = (iso) => new Date(iso).toLocaleString(loc(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   let logOpts = $derived([{ value: '', label: 'Sin entrada' }, ...logs.map((e) => ({ value: e.id, label: `${t2(e.ts)} · ${e.activity}`, hint: e.target }))]);
   let shown = $derived((items || []).filter((e) => filter === 'todas' || (filter === 'sueltas' ? !e[linkKey] : e[linkKey] === filter)));
   let loose = $derived((items || []).filter((e) => !e[linkKey]).length);

@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Biblioteca de hallazgos: textos reutilizables que se copian a un proyecto con un clic.
   import Icon from '../../lib/Icon.svelte';
   import Select from '../../lib/Select.svelte';
@@ -23,7 +24,7 @@
   const sevOpts = Object.entries(SEVERITY).map(([k, v]) => ({ value: k, label: v.label, color: v.solid }));
 
   async function load(keep = sel) {
-    items = (await get(base)).items;
+    items = (await get(`${base}?lang=${loc()}`)).items;
     pick(keep && items.some((t) => t.id === keep) ? keep : items[0]?.id || null);
   }
   function pick(id) {
@@ -37,7 +38,7 @@
     try {
       const t = await api('PATCH', `${base}/${d.id}`, fields);
       if (d?.id === t.id) for (const k of [...Object.keys(fields), 'severity', 'cvss_score', 'updated_at']) d[k] = t[k];
-      items = (await get(base)).items;
+      items = (await get(`${base}?lang=${loc()}`)).items;
     } catch (e) { toast(e.message, 'err'); }
   }
   async function create(e) {

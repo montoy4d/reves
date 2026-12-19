@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Comandos reutilizables con variables: la pestaña Herramientas de cada proyecto los rellena.
   import Icon from '../../lib/Icon.svelte';
   import Select from '../../lib/Select.svelte';
@@ -13,7 +14,7 @@
   let confirmDel = $state(null);
   const catOpts = Object.entries(CMD_CATEGORIES).map(([k, v]) => ({ value: k, label: v }));
 
-  async function load() { items = (await get(base)).items; }
+  async function load() { items = (await get(`${base}?lang=${loc()}`)).items; }
   $effect(() => { load(); });
 
   const blank = () => ({ name: '', tool: '', command: '', category: 'reconocimiento', notes: '' });

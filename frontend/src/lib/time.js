@@ -1,3 +1,4 @@
+import { loc } from './i18n.js';
 // Fechas relativas en español: "hace 5 min", "ayer", "hace 3 días".
 export function ago(iso) {
   if (!iso) return '—';
@@ -9,5 +10,5 @@ export function ago(iso) {
   const days = Math.floor(s / 86400);
   if (days === 1) return 'ayer';
   if (days < 30) return `hace ${days} días`;
-  return d.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
 }

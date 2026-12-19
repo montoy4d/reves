@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Hallazgos del pentest: severidad con CVSS 4.0, activo, CWE, estado, textos del informe y evidencias.
   import Icon from '../../lib/Icon.svelte';
   import Empty from '../../lib/Empty.svelte';
@@ -36,7 +37,7 @@
   let shown = $derived(lib.filter((t) => !q.trim() || (t.title + ' ' + t.cwe).toLowerCase().includes(q.trim().toLowerCase())));
   function openNew() {
     adding = true; mode = 'blank'; q = ''; tplSel = null; tplAsset = assets[0] || '';
-    get('/library/findings').then((r) => (lib = r.items)).catch(() => {});
+    get(`/library/findings?lang=${loc()}`).then((r) => (lib = r.items)).catch(() => {});
   }
   async function fromLibrary(e) {
     e.preventDefault();

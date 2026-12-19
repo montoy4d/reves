@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Plantillas propias de Word: el pentester sube su .docx con marcadores y Reves lo rellena.
   import Icon from '../../lib/Icon.svelte';
   import Modal from '../../lib/Modal.svelte';
@@ -23,7 +24,7 @@
   async function remove() {
     await api('DELETE', `/report-templates/${confirmDel.id}`); confirmDel = null; await load();
   }
-  const date = (iso) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = (iso) => new Date(iso).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' });
 
   const VARS = [
     ['Proyecto', [['proyecto', 'Nombre del proyecto'], ['codigo', 'Código, p. ej. P-012'], ['servicio', 'Servicio'], ['cliente', 'Empresa del cliente'], ['contacto', 'Persona de contacto'], ['periodo', 'Periodo de pruebas'], ['fecha_informe', 'Fecha del informe'], ['version', 'Versión del informe'], ['tipo', 'inicial o retest']]],

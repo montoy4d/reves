@@ -5,8 +5,11 @@
   // Fuera de rango: por ejemplo, un fin anterior al inicio no se puede elegir.
   const allowed = (v) => (!min || v >= min) && (!max || v <= max);
 
-  const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const DAYS = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
+  import { loc } from './i18n.js';
+  const EN = loc() === 'en';
+  const MONTHS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DAYS = EN ? ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'] : ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const parse = (s) => (s ? new Date(s + 'T00:00:00') : null);
   const todayIso = iso(new Date());

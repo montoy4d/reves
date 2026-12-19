@@ -1,3 +1,4 @@
+import { loc } from './i18n.js';
 // Textos y colores compartidos.
 export const KINDS = {
   cliente: { label: 'Cliente', color: '#c0767c', icon: 'briefcase', glyph: 'briefcase', text: 'Servicio contratado por una empresa o una persona, con documentos, etapas comerciales e informe.' },
@@ -99,7 +100,7 @@ export const WEAKNESSES = [
 
 export function money(map) {
   const parts = Object.entries(map || {}).map(([c, v]) =>
-    new Intl.NumberFormat('es', { style: 'currency', currency: c, maximumFractionDigits: v % 1 ? 2 : 0 }).format(v));
+    new Intl.NumberFormat(loc(), { style: 'currency', currency: c, maximumFractionDigits: v % 1 ? 2 : 0 }).format(v));
   return parts.length ? parts.join(' · ') : '—';
 }
 

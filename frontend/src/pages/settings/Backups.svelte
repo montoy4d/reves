@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   import Section from './Section.svelte';
   import Icon from '../../lib/Icon.svelte';
   import Select from '../../lib/Select.svelte';
@@ -35,7 +36,7 @@
     catch (e) { toast(e.message, 'err'); }
   }
   const size = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
-  const when = (iso) => new Date(iso).toLocaleString('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = (iso) => new Date(iso).toLocaleString(loc(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 </script>
 
 <div class="grid">

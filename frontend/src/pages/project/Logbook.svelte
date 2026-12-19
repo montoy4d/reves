@@ -1,4 +1,5 @@
 <script>
+  import { loc } from '../../lib/i18n.js';
   // Bitácora: qué hiciste, cuándo, desde dónde y contra qué.
   import Icon from '../../lib/Icon.svelte';
   import Modal from '../../lib/Modal.svelte';
@@ -69,9 +70,9 @@
   }
   async function del(en) { await api('DELETE', `${base}/${en.id}`); await load(); }
 
-  const t2 = (iso) => new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  const t2 = (iso) => new Date(iso).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
   const dayKey = (iso) => new Date(iso).toDateString();
-  const dayLabel = (iso) => new Date(iso).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dayLabel = (iso) => new Date(iso).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
   function dur(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
   let days = $derived.by(() => {
     const out = [];
@@ -90,7 +91,7 @@
   async function copyTable() {
     const rows = [...(data?.items || [])].sort((a, b) => a.ts.localeCompare(b.ts));
     const md = ['| Fecha y hora | IP de origen | Objetivo | Herramienta | Actividad | Resultado |', '|---|---|---|---|---|---|',
-      ...rows.map((e) => `| ${new Date(e.ts).toLocaleString('es')} | ${e.source_ip} | ${e.target} | ${e.tool} | ${e.activity.replace(/\|/g, '\\|')} | ${e.result.replace(/\|/g, '\\|')} |`)].join('\n');
+      ...rows.map((e) => `| ${new Date(e.ts).toLocaleString(loc())} | ${e.source_ip} | ${e.target} | ${e.tool} | ${e.activity.replace(/\|/g, '\\|')} | ${e.result.replace(/\|/g, '\\|')} |`)].join('\n');
     try { await navigator.clipboard.writeText(md); toast('Tabla copiada en Markdown.'); } catch {}
   }
 </script>

@@ -9,7 +9,9 @@ import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { applyTheme } from './lib/prefs.svelte.js';
+import { startI18n } from './lib/i18n.js';
 
 applyTheme();
+startI18n();
 
 mount(App, { target: document.getElementById('app') });

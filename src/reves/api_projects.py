@@ -725,8 +725,8 @@ def library_router(session) -> APIRouter:
     r = APIRouter(prefix="/api")
 
     @r.get("/library/findings")
-    def tpls(v: Vault = Depends(session)):
-        return {"items": library.list_templates(v)}
+    def tpls(lang: str = Query("es", pattern="^(es|en)$"), v: Vault = Depends(session)):
+        return {"items": library.list_templates(v, lang)}
 
     @r.post("/library/findings")
     def add_tpl(body: TemplateIn, v: Vault = Depends(session)):
@@ -750,8 +750,8 @@ def library_router(session) -> APIRouter:
         return library.from_finding(v, pid, fid)
 
     @r.get("/library/commands")
-    def cmds(v: Vault = Depends(session)):
-        return {"items": library.list_commands(v), "vars": library.VARS}
+    def cmds(lang: str = Query("es", pattern="^(es|en)$"), v: Vault = Depends(session)):
+        return {"items": library.list_commands(v, lang), "vars": library.VARS}
 
     @r.post("/library/commands")
     def add_cmd(body: CommandIn, v: Vault = Depends(session)):
