@@ -993,7 +993,8 @@ async def add_template(vault: "Vault", name: str, stream) -> dict:
     meta = await files.save_stream(vault, name, stream)
     data = _blob(vault, meta["id"])
     try:
-        if meta["size"] > MAX_TEMPLATE or not name.lower().endswith(".docx"):
+        # Se valida por el contenido, no por el nombre: un .docx es un ZIP que Word sabe abrir.
+        if meta["size"] > MAX_TEMPLATE:
             raise ValueError
         Document(io.BytesIO(data))
     except Exception:  # noqa: BLE001 - cualquier fallo al abrirlo significa que no es un .docx válido
