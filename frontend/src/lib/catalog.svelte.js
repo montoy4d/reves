@@ -11,11 +11,9 @@ export async function loadCatalog() {
 }
 
 export const docType = (id) => cat.doc_type.find((t) => t.id === id) || { id, name: id, grp: 'otro' };
-export const assetType = (id) => cat.asset_type.find((t) => t.id === id) || { id, name: id, color: '#9a9aa3', icon: 'cube' };
+export const assetType = (id) => cat.asset_type.find((t) => t.id === id) || { id, name: id, color: '#8d8d96', icon: 'cube' };
 export const GROUPS = { legal: 'Legales', anexo: 'Anexos', otro: 'Otros' };
-export const PALETTE = ['#7c93f5', '#6fb4e8', '#56b6d6', '#4cc38a', '#3fa98a', '#a98af0', '#d98bd0', '#e2a957', '#e88a5a', '#e5555f', '#b8a36a', '#9a9aa3'];
-// Íconos que puedes elegir para lo que agregas (los mismos que acepta el servidor).
-export const ICON_CHOICES = ['web', 'api', 'domain', 'host', 'range', 'mobile', 'cube', 'server', 'cloud', 'wifi', 'database', 'container',
-  'key', 'lock', 'code', 'terminal', 'chip', 'mail', 'user', 'tree', 'perimeter', 'shield', 'layers', 'bolt', 'beaker', 'doc', 'clip',
-  'eye', 'magnifier', 'network', 'picture', 'puzzle', 'chain', 'pwn', 'reverse'];
+export const PALETTE = ['#8794c4', '#7d9fbb', '#6ea3a8', '#77a88d', '#93a47c', '#9b8fbf', '#ad8aa6', '#bea27a', '#c2946a', '#c0767c', '#bd8070', '#8d8d96'];
+// Los íconos que puedes elegir, en dos páginas (los mismos que acepta el servidor).
+export { PAGE1 as ICONS_P1, PAGE2 as ICONS_P2 } from './Glyph.svelte';
 export const PLATFORM_GROUPS = { bugbounty: 'Bug bounty', practica: 'Práctica' };

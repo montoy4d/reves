@@ -32,7 +32,7 @@
   }
   async function deleted() { current = null; await load(); }
   // Colores sutiles y limitados para reconocer notas de un vistazo ("" = sin color).
-  const COLORS = { '': '#5a5a63', rojo: '#e5555f', ambar: '#e2a957', verde: '#4cc38a', azul: '#7c93f5', violeta: '#a98af0' };
+  const COLORS = { '': '#5a5a63', rojo: '#c0767c', ambar: '#bea27a', verde: '#77a88d', azul: '#8794c4', violeta: '#9b8fbf' };
   let palFor = $state(null);
   async function recolor(n, c) {
     palFor = null;

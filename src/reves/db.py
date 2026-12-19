@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -357,6 +357,31 @@ MIGRATIONS: dict[int, str] = {
         created_at   TEXT NOT NULL
     );
     CREATE INDEX ix_chf_ch ON challenge_files(challenge_id)
+    """,
+    # Paleta más apagada: los mismos tonos con menos saturación y brillo.
+    8: """
+    UPDATE catalog SET color = '#8794c4' WHERE lower(color) = '#7c93f5';
+    UPDATE catalog SET color = '#7d9fbb' WHERE lower(color) = '#6fb4e8';
+    UPDATE catalog SET color = '#6ea3a8' WHERE lower(color) = '#56b6d6';
+    UPDATE catalog SET color = '#77a88d' WHERE lower(color) = '#4cc38a';
+    UPDATE catalog SET color = '#93a47c' WHERE lower(color) = '#3fa98a';
+    UPDATE catalog SET color = '#9b8fbf' WHERE lower(color) = '#a98af0';
+    UPDATE catalog SET color = '#ad8aa6' WHERE lower(color) = '#d98bd0';
+    UPDATE catalog SET color = '#bea27a' WHERE lower(color) = '#e2a957';
+    UPDATE catalog SET color = '#c2946a' WHERE lower(color) = '#e88a5a';
+    UPDATE catalog SET color = '#c0767c' WHERE lower(color) = '#e5555f';
+    UPDATE catalog SET color = '#bd8070' WHERE lower(color) = '#b8a36a';
+    UPDATE catalog SET color = '#8d8d96' WHERE lower(color) = '#9a9aa3';
+    UPDATE catalog SET color = '#8794c4' WHERE lower(color) = '#6b8afd';
+    UPDATE catalog SET color = '#6ea3a8' WHERE lower(color) = '#4fb3d9';
+    UPDATE catalog SET color = '#77a88d' WHERE lower(color) = '#3fbf86';
+    UPDATE catalog SET color = '#93a47c' WHERE lower(color) = '#3fa37a';
+    UPDATE catalog SET color = '#9b8fbf' WHERE lower(color) = '#b07cf0';
+    UPDATE catalog SET color = '#ad8aa6' WHERE lower(color) = '#e07ad0';
+    UPDATE catalog SET color = '#bea27a' WHERE lower(color) = '#e8a33d';
+    UPDATE catalog SET color = '#c2946a' WHERE lower(color) = '#ff8a3d';
+    UPDATE catalog SET color = '#c0767c' WHERE lower(color) = '#e0343f';
+    UPDATE catalog SET color = '#8d8d96' WHERE lower(color) = '#a5a5ad'
     """,
 }
 

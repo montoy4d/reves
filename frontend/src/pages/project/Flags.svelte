@@ -41,7 +41,7 @@
           </form>
         {:else}
           <div class="row">
-            <span class="nm mono"><Icon name="flag" size={14} stroke="#4cc38a" />{x.name}</span>
+            <span class="nm mono"><Icon name="flag" size={14} stroke="#77a88d" />{x.name}</span>
             <span class="val mono">{#if x.value}<button class="reveal" onclick={() => (shown[x.id] = !shown[x.id])}>{shown[x.id] ? x.value : mask(x.value)}</button>{:else}<span class="muted">sin valor</span>{/if}</span>
             <span class="ds">{x.description || ''}</span>
             <span class="ra">

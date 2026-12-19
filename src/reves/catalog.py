@@ -38,6 +38,10 @@ ICONS = (
     "bolt",
     "beaker",
     "doc",
+    "doc-lock",
+    "doc-pen",
+    "doc-target",
+    "doc-seal",
     "clip",
     "eye",
     "magnifier",
@@ -47,16 +51,54 @@ ICONS = (
     "chain",
     "pwn",
     "reverse",
+    "bug",
+    "flag",
+    "briefcase",
+    "bucket",
+    "router",
+    "firewall",
+    "desktop",
+    "laptop",
+    "printer",
+    "camera",
+    "usb",
+    "antenna",
+    "factory",
+    "card",
+    "cart",
+    "bank",
+    "fingerprint",
+    "qr",
+    "cert",
+    "token",
+    "git",
+    "package",
+    "sitemap",
+    "vm",
+    "phone",
+    "car",
+    "watch",
+    "home",
+    "cookie",
+    "skull",
+    "ghost",
+    "crown",
+    "target",
+    "siren",
+    "scroll",
+    "robot",
+    "satellite",
+    "dna",
 )
 # Perfil de un servicio: cambia ejemplos del alcance, herramientas sugeridas y datos propios.
 PROFILES = ("web", "api", "movil", "infra_ext", "infra_int", "ad", "cloud", "wifi", "general")
 DEFAULTS = {
-    "service": ("shield", "#9a9aa3"),
-    "doc_type": ("doc", "#9a9aa3"),
-    "asset_type": ("cube", "#9a9aa3"),
-    "env": ("layers", "#9a9aa3"),
-    "platform": ("beaker", "#7c93f5"),
-    "ctf_category": ("puzzle", "#9a9aa3"),
+    "service": ("shield", "#8d8d96"),
+    "doc_type": ("doc", "#8d8d96"),
+    "asset_type": ("cube", "#8d8d96"),
+    "env": ("layers", "#8d8d96"),
+    "platform": ("beaker", "#8794c4"),
+    "ctf_category": ("puzzle", "#8d8d96"),
 }
 DOC_GROUPS = ("legal", "anexo", "otro")
 PLATFORM_GROUPS = ("bugbounty", "practica")
@@ -206,7 +248,7 @@ def create(vault: "Vault", kind: str, data: dict) -> dict:
         row.update(fields)
         if kind == "platform":
             row["icon"], row["color"] = (
-                ("bug", "#e2a957") if row["grp"] == "bugbounty" else ("beaker", "#7c93f5")
+                ("bug", "#bea27a") if row["grp"] == "bugbounty" else ("beaker", "#8794c4")
             )
         con.execute(
             "INSERT INTO catalog(id, kind, name, color, grp, required, expires, position, icon, "
@@ -228,7 +270,7 @@ def update(vault: "Vault", kind: str, item_id: str, data: dict) -> dict:
             fields = {k: v for k, v in fields.items() if k in ("required", "expires")}
         if kind == "platform" and "grp" in fields:
             fields["icon"], fields["color"] = (
-                ("bug", "#e2a957") if fields["grp"] == "bugbounty" else ("beaker", "#7c93f5")
+                ("bug", "#bea27a") if fields["grp"] == "bugbounty" else ("beaker", "#8794c4")
             )
         if "name" in fields:
             _unique(con, kind, fields["name"], skip=item_id)

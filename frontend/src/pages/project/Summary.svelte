@@ -88,7 +88,7 @@
     {/each}
   </ol>
   {#if needsDocs && p.blockers.length}
-    <div class="block"><Icon name="lock" size={15} stroke="#e8a33d" />
+    <div class="block"><Icon name="lock" size={15} stroke="#bea27a" />
       <div><b>Antes de pasar a Ejecución:</b> {p.blockers.join(' · ')}.
         <a href="#/proyectos/{p.id}/{p.blockers.length === 1 && p.blockers[0].includes('alcance') ? 'alcance' : 'documentos'}">Completar →</a></div>
     </div>
@@ -179,7 +179,7 @@
   .kpis div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 10px; background: #101014; border: 1px solid var(--line); }
   .kpis b { font-size: 20px; font-weight: 600; }
   .kpis span { font-size: 11.5px; color: var(--tx-4); }
-  .ok { color: #3fbf86; }
+  .ok { color: #77a88d; }
   .more { margin-top: auto; align-self: flex-end; font-size: 13px; color: var(--tx-3); }
   .more:hover { color: #fff; }
   .ext { display: inline-flex; align-items: center; gap: 6px; color: #fff; }

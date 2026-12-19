@@ -30,10 +30,10 @@
 
   const STATUS = {
     pendiente: { label: 'Pendiente', color: '#8b8b94' },
-    en_curso: { label: 'En curso', color: '#e2a957' },
-    resuelto: { label: 'Resuelto', color: '#4cc38a' },
+    en_curso: { label: 'En curso', color: '#bea27a' },
+    resuelto: { label: 'Resuelto', color: '#77a88d' },
   };
-  const category = (id) => cat.ctf_category.find((c) => c.id === id) || { id, name: id, icon: 'puzzle', color: '#9a9aa3' };
+  const category = (id) => cat.ctf_category.find((c) => c.id === id) || { id, name: id, icon: 'puzzle', color: '#8d8d96' };
   let catOpts = $derived(cat.ctf_category.map((c) => ({ value: c.id, label: c.name, icon: c.icon, color: c.color })));
 
   async function load(keep = sel) {
@@ -124,7 +124,7 @@
           <button class="fgh" onclick={() => { view = 'retos'; pick(c.id); }}><Glyph name={k.icon} size={15} color={k.color} /><b>{c.name}</b><span>{k.name}</span><Icon name="chevr" size={14} /></button>
           {#each c.files as x (x.id)}
             <div class="fr">
-              <Icon name={x.file_id ? 'lock' : 'folder'} size={14} stroke={x.file_id ? '#4cc38a' : '#8b8b94'} />
+              <Icon name={x.file_id ? 'lock' : 'folder'} size={14} stroke={x.file_id ? '#77a88d' : '#8b8b94'} />
               <span class="fn mono" title={x.path || x.name}>{x.path || x.name}</span>
               <span class="fs">{x.file_id ? `${fsize(x.size)} · cifrado en Reves` : 'en tu equipo'}</span>
               <span class="ra">
@@ -208,7 +208,7 @@
             {/if}
             {#each d.files as x (x.id)}
               <div class="fr">
-                <Icon name={x.file_id ? 'lock' : 'folder'} size={14} stroke={x.file_id ? '#4cc38a' : '#8b8b94'} />
+                <Icon name={x.file_id ? 'lock' : 'folder'} size={14} stroke={x.file_id ? '#77a88d' : '#8b8b94'} />
                 <span class="fn mono" title={x.path || x.name}>{x.path || x.name}</span>
                 <span class="fs">{x.file_id ? `${fsize(x.size)} · cifrado` : 'en tu equipo'}</span>
                 <span class="ra">
@@ -254,7 +254,7 @@
   .kp b small { font-size: 12px; color: var(--tx-4); margin-left: 6px; font-weight: 400; }
   .kp span { font-size: 12px; color: var(--tx-4); }
   .bar { height: 6px; border-radius: 4px; background: #1d1d22; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #b31b26, #e0343f); border-radius: 4px; transition: width .3s; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #b31b26, #c0767c); border-radius: 4px; transition: width .3s; }
   .views { display: flex; align-items: center; gap: 4px; padding: 5px; }
   .views button { display: inline-flex; align-items: center; gap: 8px; height: 100%; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: none; color: var(--tx-3); font-size: 13.5px; cursor: pointer; }
   .views button:hover { color: #fff; }

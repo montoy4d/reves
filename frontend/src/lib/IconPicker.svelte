@@ -2,8 +2,11 @@
   // Botón con el ícono actual; al tocarlo, elige ícono y color de una lista corta.
   import CatIcon from './CatIcon.svelte';
   import Glyph from './Glyph.svelte';
-  import { PALETTE, ICON_CHOICES } from './catalog.svelte.js';
-  let { icon = 'cube', color = '#9a9aa3', onpick = () => {}, disabled = false, size = 34 } = $props();
+  import { PALETTE } from './catalog.svelte.js';
+  import { PAGE1, PAGE2 } from './Glyph.svelte';
+  const PAGES = [Object.keys(PAGE1), Object.keys(PAGE2)];
+  let page = $state(0);
+  let { icon = 'cube', color = '#8d8d96', onpick = () => {}, disabled = false, size = 34 } = $props();
   let open = $state(false);
   let ic = $state(icon);
   let co = $state(color);
@@ -11,9 +14,9 @@
   let up = $state(false);
   function toggle() {
     if (disabled) return;
-    ic = icon; co = color;
+    ic = icon; co = color; page = PAGES[1].includes(icon) ? 1 : 0;
     const r = wrap.getBoundingClientRect();
-    up = r.bottom + 260 > window.innerHeight && r.top > 260;
+    up = r.bottom + 360 > window.innerHeight && r.top > 360;
     open = !open;
   }
   function choose(i, c) { ic = i; co = c; onpick(i, c); }
@@ -28,9 +31,12 @@
   {#if open}
     <div class="pop" class:up role="dialog" aria-label="Ícono y color">
       <div class="ics">
-        {#each ICON_CHOICES as i}
-          <button type="button" class:on={i === ic} onclick={() => choose(i, co)} aria-label={i}><Glyph name={i} size={17} color={i === ic ? co : '#a5a5ad'} /></button>
+        {#each PAGES[page] as i (i)}
+          <button type="button" class:on={i === ic} onclick={() => choose(i, co)} aria-label={i}><Glyph name={i} size={17} color={i === ic ? co : '#8d8d96'} /></button>
         {/each}
+      </div>
+      <div class="pg">
+        {#each PAGES as _, n}<button type="button" class:on={page === n} onclick={() => (page = n)} aria-label="Página {n + 1}"></button>{/each}
       </div>
       <div class="pal">
         {#each PALETTE as c}<button type="button" class="pc" class:on={c === co} style="background:{c}" aria-label="Color {c}" onclick={() => choose(ic, c)}></button>{/each}
@@ -51,6 +57,10 @@
   .ics button { height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; background: none; cursor: pointer; }
   .ics button:hover { background: #202027; }
   .ics button.on { background: #24242b; border-color: #3a3a42; }
+  .ics { min-height: 228px; align-content: start; }
+  .pg { display: flex; justify-content: center; gap: 8px; }
+  .pg button { width: 7px; height: 7px; padding: 0; border-radius: 50%; border: 0; background: #3a3a42; cursor: pointer; }
+  .pg button.on { background: #c9c9cf; width: 18px; border-radius: 4px; }
   .pal { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; padding-top: 10px; border-top: 1px solid #26262c; }
   .pc { aspect-ratio: 1; border-radius: 6px; border: 2px solid #17171c; cursor: pointer; }
   .pc.on, .pc:hover { box-shadow: 0 0 0 2px #fff; }
