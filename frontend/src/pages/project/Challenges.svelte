@@ -99,20 +99,18 @@
 </script>
 
 {#if data && !data.items.length && !adding}
-  <Empty icon="flag" title="Agrega los retos del evento"
+  <Empty icon="target" title="Agrega los retos del evento"
     text="Cada reto tiene su categoría, puntos, conexión, flag, una nota corta y sus archivos. Lo que resuelvas suma a tu marcador.">
     {#snippet action()}<button class="btn sm" onclick={() => (adding = true)}><Icon name="plus" size={15} width={2.4} />Nuevo reto</button>{/snippet}
   </Empty>
 {:else if data}
-  <div class="top">
-    <div class="card kp">
-      <div><b class="mono">{data.stats.solved}<small>de {data.stats.total}</small></b><span>retos resueltos</span></div>
-      <div><b class="mono">{data.stats.points}<small>de {data.stats.points_total}</small></b><span>puntos</span></div>
-      <div class="bar"><i style="width:{data.stats.total ? (data.stats.solved / data.stats.total) * 100 : 0}%"></i></div>
-    </div>
-    <div class="card views">
-      <button class:on={view === 'retos'} onclick={() => (view = 'retos')}><Icon name="flag" size={14} />Retos</button>
-      <button class:on={view === 'archivos'} onclick={() => (view = 'archivos')}><Icon name="folder" size={14} />Archivos<span class="mono">{allFiles.reduce((a, c) => a + c.files.length, 0)}</span></button>
+  <div class="card top">
+    <div class="st2"><b class="mono">{data.stats.solved}<small>/{data.stats.total}</small></b><span>retos resueltos</span></div>
+    <div class="st2"><b class="mono">{data.stats.points}<small>/{data.stats.points_total}</small></b><span>puntos</span></div>
+    <div class="bar"><i style="width:{data.stats.total ? (data.stats.solved / data.stats.total) * 100 : 0}%"></i></div>
+    <div class="views" role="tablist" aria-label="Vista">
+      <button role="tab" aria-selected={view === 'retos'} class:on={view === 'retos'} onclick={() => (view = 'retos')}>Retos</button>
+      <button role="tab" aria-selected={view === 'archivos'} class:on={view === 'archivos'} onclick={() => (view = 'archivos')}>Archivos<span class="mono">{allFiles.reduce((a, c) => a + c.files.length, 0)}</span></button>
     </div>
   </div>
 
@@ -247,19 +245,18 @@
 {/if}
 
 <style>
-  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; }
-  .kp { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 36px; padding: 16px 22px; }
-  .kp div:not(.bar) { display: flex; flex-direction: column; }
-  .kp b { font-size: 22px; font-weight: 600; }
-  .kp b small { font-size: 12px; color: var(--tx-4); margin-left: 6px; font-weight: 400; }
-  .kp span { font-size: 12px; color: var(--tx-4); }
-  .bar { height: 6px; border-radius: 4px; background: #1d1d22; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #b31b26, #c0767c); border-radius: 4px; transition: width .3s; }
-  .views { display: flex; align-items: center; gap: 4px; padding: 5px; }
-  .views button { display: inline-flex; align-items: center; gap: 8px; height: 100%; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: none; color: var(--tx-3); font-size: 13.5px; cursor: pointer; }
+  .top { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 32px; padding: 14px 16px 14px 22px; }
+  .st2 { display: flex; flex-direction: column; }
+  .st2 b { font-size: 20px; font-weight: 600; line-height: 1.2; }
+  .st2 b small { font-size: 12px; color: var(--tx-4); font-weight: 400; margin-left: 2px; }
+  .st2 span { font-size: 11.5px; color: var(--tx-4); }
+  .bar { height: 4px; border-radius: 3px; background: #1f1f25; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, #7a1d24, #c43a43); border-radius: 3px; transition: width .3s; }
+  .views { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0f0f13; border: 1px solid var(--line); }
+  .views button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 14px; border-radius: 7px; border: 0; background: none; color: var(--tx-3); font-size: 12.5px; cursor: pointer; }
   .views button:hover { color: #fff; }
   .views button.on { background: #24242b; color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px #34343c; }
-  .views span { font-size: 11px; color: var(--tx-4); }
+  .views span { font-size: 10.5px; color: var(--tx-4); font-weight: 400; }
   .ly { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: stretch; }
   .side { display: flex; flex-direction: column; min-height: 560px; overflow: hidden; }
   .sh { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }

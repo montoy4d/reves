@@ -1,7 +1,9 @@
 <script>
   // Calendario propio de Reves. value en formato AAAA-MM-DD (o vacío).
   import { tick } from 'svelte';
-  let { value = $bindable(''), id = undefined, placeholder = 'Elegir fecha', size = 'md', label = undefined, onchange = () => {} } = $props();
+  let { value = $bindable(''), id = undefined, placeholder = 'Elegir fecha', size = 'md', label = undefined, min = '', max = '', onchange = () => {} } = $props();
+  // Fuera de rango: por ejemplo, un fin anterior al inicio no se puede elegir.
+  const allowed = (v) => (!min || v >= min) && (!max || v <= max);
 
   const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DAYS = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'];
@@ -36,7 +38,7 @@
     const h = 360;
     const up = r.bottom + h > window.innerHeight && r.top > h;
     pos = { top: up ? r.top - 8 : r.bottom + 8, left: Math.min(r.left, window.innerWidth - 312), up };
-    const d = parse(value) || new Date();
+    const d = parse(value) || (min && min > todayIso ? parse(min) : new Date());
     view = new Date(d.getFullYear(), d.getMonth(), 1);
     focus = value || todayIso;
     mode = 'days';
@@ -45,7 +47,7 @@
     pop?.querySelector('[data-focus="true"]')?.focus();
   }
   function hide(refocus = true) { open = false; if (refocus) btn?.focus(); }
-  function pick(v) { value = v; onchange(v); hide(); }
+  function pick(v) { if (!allowed(v)) return; value = v; onchange(v); hide(); }
   function shift(months) { view = new Date(view.getFullYear(), view.getMonth() + months, 1); }
   async function move(days) {
     const d = parse(focus);
@@ -90,7 +92,7 @@
       <div class="grid dow">{#each DAYS as d}<span>{d}</span>{/each}</div>
       <div class="grid">
         {#each weeks as w}{#each w as d}
-          <button type="button" class="day" class:out={d.out} class:wk={d.wk} class:today={d.iso === todayIso} class:sel={d.iso === value}
+          <button type="button" class="day" class:out={d.out} class:wk={d.wk} class:today={d.iso === todayIso} class:sel={d.iso === value} class:off={!allowed(d.iso)} disabled={!allowed(d.iso)}
             data-focus={d.iso === focus} tabindex={d.iso === focus ? 0 : -1} onclick={() => pick(d.iso)} aria-label={d.iso}>{d.n}</button>
         {/each}{/each}
       </div>
@@ -102,7 +104,7 @@
       </div>
     {/if}
     <div class="ft">
-      <button type="button" class="lnk" onclick={() => pick(todayIso)}>Hoy</button>
+      <button type="button" class="lnk" disabled={!allowed(todayIso)} onclick={() => pick(todayIso)}>Hoy</button>
       {#if value}<button type="button" class="lnk" onclick={() => { value = ''; onchange(''); hide(); }}>Quitar fecha</button>{/if}
     </div>
   </div>
@@ -151,4 +153,7 @@
   .lnk { background: none; border: 0; padding: 4px 6px; border-radius: 6px; font-size: 12.5px; color: var(--tx-3); cursor: pointer; }
   .lnk:hover { color: #fff; background: #1c1c22; }
   .lnk:first-child { color: var(--red-2); }
+  .day.off { opacity: .22; cursor: not-allowed; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
+  .day.off:hover { background: none; }
+  .lnk:disabled { opacity: .35; cursor: not-allowed; }
 </style>

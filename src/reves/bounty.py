@@ -73,6 +73,8 @@ def _clean(data: dict) -> dict:
             if v and not DATE_RE.match(v):
                 raise ProjectError("Fecha con formato inválido (AAAA-MM-DD).")
             out[key] = v
+    if out.get("submitted_at") and out.get("paid_at") and out["paid_at"] < out["submitted_at"]:
+        raise ProjectError("El pago no puede ser anterior al envío del reporte.")
     if "bounty" in data:
         try:
             amount = round(float(data["bounty"] or 0), 2)

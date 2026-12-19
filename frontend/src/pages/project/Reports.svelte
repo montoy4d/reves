@@ -21,6 +21,7 @@
   let busy = $state(false);
   let confirmDel = $state(null);
   let writing = $state(null);
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   function load() {
     get(`/projects/${p.id}/reports`).then((d) => (items = d.items)).catch(() => {});
@@ -133,7 +134,7 @@
         <div class="grid3">
           <div class="field"><label for="rst">Estado</label><Select id="rst" bind:value={f.status} options={statusOpts} /></div>
           <div class="field"><label for="rid">ID del reporte</label><input id="rid" class="input mono" bind:value={f.report_ref} placeholder="#2481337" /></div>
-          <div class="field"><label for="rd">Enviado el</label><DatePicker id="rd" bind:value={f.submitted_at} /></div>
+          <div class="field"><label for="rd">Enviado el</label><DatePicker id="rd" bind:value={f.submitted_at} max={today} onchange={(v) => { if (f.paid_at && f.paid_at < v) f.paid_at = ""; }} /></div>
         </div>
         <div class={f.status === 'duplicado' ? 'grid2' : ''}>
           <div class="field"><label for="ru">Enlace del reporte <span class="opt">opcional</span></label><input id="ru" class="input" bind:value={f.report_url} placeholder="https://hackerone.com/reports/…" /></div>
@@ -150,7 +151,7 @@
                 <button type="button" role="radio" aria-checked={f.paid} class:on={f.paid} onclick={() => (f.paid = true)}>Pagado</button>
               </div></div>
           </div>
-          {#if f.paid}<div class="grid3"><div class="field"><label for="rpd">Pagado el</label><DatePicker id="rpd" bind:value={f.paid_at} /></div></div>{/if}
+          {#if f.paid}<div class="grid3"><div class="field"><label for="rpd">Pagado el</label><DatePicker id="rpd" bind:value={f.paid_at} min={f.submitted_at} max={today} /></div></div>{/if}
         {/if}
         <div class="field"><label for="rn">Notas <span class="opt">opcional</span></label><textarea id="rn" class="input" bind:value={f.notes} placeholder="Respuesta del triager, pasos pendientes, ideas para escalar el impacto…"></textarea></div>
         {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}

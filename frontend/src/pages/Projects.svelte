@@ -132,10 +132,10 @@
   .nm { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .nm b { font-size: 16px; font-weight: 700; }
   .nm span { font-size: 12px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .segs { display: flex; gap: 5px; }
-  .segs span { flex: 1; height: 5px; border-radius: 3px; background: #26262c; }
-  .segs .done { background: var(--red); }
-  .segs .now { background: #ff6b74; box-shadow: 0 0 8px rgba(224, 52, 63, .6); }
+  .segs { display: flex; gap: 4px; }
+  .segs span { flex: 1; height: 4px; border-radius: 3px; background: #1f1f25; }
+  .segs .done { background: #4a4a53; }
+  .segs .now { background: linear-gradient(90deg, #7a1d24, #c43a43); }
   .ft { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--tx-3); }
   .ft b { color: var(--tx); font-weight: 600; }
   .note { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -39,7 +39,7 @@
       { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
     if (p.practice_type === 'ctf') return [{ id: 'resumen', label: 'Resumen' }, { id: 'retos', label: 'Retos' }, { id: 'notas', label: 'Notas' },
       { id: 'writeups', label: 'Write-ups' }, soon('herramientas', 'Herramientas')];
-    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'notas', label: 'Notas' },
+    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: p.practice_type === 'laboratorio' ? 'Objetivo' : 'Alcance' }, { id: 'notas', label: 'Notas' },
       { id: 'writeup', label: 'Write-up' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
       ...(p.practice_type === 'entorno' ? [soon('informe', 'Informe')] : [])];
   });
@@ -100,7 +100,7 @@
   {:else if tab === 'bitacora' && p.kind !== 'practica'}<Logbook project={p} />
   {:else if tab === 'notas'}<NotesPanel pid={p.id} emptyTitle="Sin notas en este proyecto"
     emptyText="Tu cuaderno de trabajo: salida de herramientas, ideas, payloads, capturas y GIFs. Es opcional: úsalo solo si te sirve." />
-  {:else}<Summary project={p} onchange={(np) => (np ? (p = { ...p, ...np }) : load())} />{/if}
+  {:else}<Summary project={p} onchange={(np) => { if (np) p = { ...p, ...np }; load(); }} />{/if}
 {/if}
 
 {#if editing}<ProjectForm project={p} onclose={() => (editing = false)} onsaved={(np) => { editing = false; p = { ...p, ...np }; load(); toast('Proyecto actualizado.'); }} />{/if}

@@ -11,6 +11,7 @@
   import Glyph from '../../lib/Glyph.svelte';
   import CatIcon from '../../lib/CatIcon.svelte';
   import { cat } from '../../lib/catalog.svelte.js';
+  import { untrack } from 'svelte';
   import { post, api, get } from '../../lib/api.js';
 
   let { project = null, onclose, onsaved } = $props();
@@ -30,7 +31,23 @@
   let hasTarget = $state(!!project?.end_date);
   const TODAY = f.start_date;
   // En un CTF las fechas del evento son opcionales: no se propone la de hoy.
-  $effect(() => { if (!editing && sub === 'ctf' && f.start_date === TODAY) f.start_date = ''; else if (!editing && sub !== 'ctf' && !f.start_date) f.start_date = TODAY; });
+  // Solo reacciona al cambiar de tipo, nunca a la fecha que elijas.
+  let lastSub = '';
+  $effect(() => {
+    const now = sub;
+    if (editing || now === lastSub) return;
+    untrack(() => {
+      if (now === 'ctf' && f.start_date === TODAY) f.start_date = '';
+      else if (now !== 'ctf' && !f.start_date) f.start_date = TODAY;
+    });
+    lastSub = now;
+  });
+  // Si el inicio pasa a ser posterior al fin (o a la entrega), esas fechas se vacían.
+  function startChanged(v) {
+    if (v && f.end_date && f.end_date < v) f.end_date = '';
+    if (v && f.report_date && f.report_date < v) f.report_date = '';
+  }
+  function endChanged(v) { if (v && f.report_date && f.report_date < v) f.report_date = ''; }
   let err = $state('');
   let busy = $state(false);
   let sub = $derived(kind === 'practica' ? ptype : kind);
@@ -197,16 +214,16 @@
       <p class="group">Fechas</p>
       {#if kind === 'cliente'}
         <div class="grid3">
-          <div class="field"><label for="d1">Inicio de las pruebas</label><DatePicker id="d1" bind:value={f.start_date} /></div>
-          <div class="field"><label for="d2">Fin de las pruebas</label><DatePicker id="d2" bind:value={f.end_date} /></div>
-          <div class="field"><label for="d3">Entrega del informe <span class="opt">opcional</span></label><DatePicker id="d3" bind:value={f.report_date} /></div>
+          <div class="field"><label for="d1">Inicio de las pruebas</label><DatePicker id="d1" bind:value={f.start_date} onchange={startChanged} /></div>
+          <div class="field"><label for="d2">Fin de las pruebas</label><DatePicker id="d2" bind:value={f.end_date} min={f.start_date} onchange={endChanged} /></div>
+          <div class="field"><label for="d3">Entrega del informe <span class="opt">opcional</span></label><DatePicker id="d3" bind:value={f.report_date} min={f.end_date || f.start_date} /></div>
         </div>
       {:else if kind === 'bugbounty'}
         <div class="grid2">
-          <div class="field"><label for="d1">Inicio</label><DatePicker id="d1" bind:value={f.start_date} /></div>
+          <div class="field"><label for="d1">Inicio</label><DatePicker id="d1" bind:value={f.start_date} onchange={startChanged} /></div>
           <div class="field"><span class="lb">Fecha objetivo</span>
             {#if hasTarget}
-              <div class="tgt"><DatePicker id="d2" bind:value={f.end_date} /><button type="button" class="btn ghost sm" onclick={() => { hasTarget = false; f.end_date = ''; }}>Sin límite</button></div>
+              <div class="tgt"><DatePicker id="d2" bind:value={f.end_date} min={f.start_date} onchange={endChanged} /><button type="button" class="btn ghost sm" onclick={() => { hasTarget = false; f.end_date = ''; }}>Sin límite</button></div>
             {:else}
               <button type="button" class="nolimit" onclick={() => (hasTarget = true)}><Icon name="clock" size={15} /><span><b>Sin límite</b><small>Trabajas a tu ritmo. Toca para fijar una meta.</small></span></button>
             {/if}
@@ -214,12 +231,12 @@
         </div>
       {:else if sub === 'ctf'}
         <div class="grid2">
-          <div class="field"><label for="d1">Inicio del evento <span class="opt">opcional</span></label><DatePicker id="d1" bind:value={f.start_date} /></div>
-          <div class="field"><label for="d2">Fin del evento <span class="opt">opcional</span></label><DatePicker id="d2" bind:value={f.end_date} /></div>
+          <div class="field"><label for="d1">Inicio del evento <span class="opt">opcional</span></label><DatePicker id="d1" bind:value={f.start_date} onchange={startChanged} /></div>
+          <div class="field"><label for="d2">Fin del evento <span class="opt">opcional</span></label><DatePicker id="d2" bind:value={f.end_date} min={f.start_date} onchange={endChanged} /></div>
         </div>
       {:else}
         <div class="grid2">
-          <div class="field"><label for="d1">Inicio</label><DatePicker id="d1" bind:value={f.start_date} /></div>
+          <div class="field"><label for="d1">Inicio</label><DatePicker id="d1" bind:value={f.start_date} onchange={startChanged} /></div>
           <div class="auto"><Icon name="info" size={15} /><span>Sin fecha de fin: se guarda sola al {sub === 'laboratorio' ? 'completarlo' : 'terminarlo'}.</span></div>
         </div>
       {/if}

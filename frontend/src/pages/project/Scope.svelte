@@ -11,7 +11,7 @@
   let { project: p, onchange } = $props();
   let data = $state({ items: [], rules: [] });
   const prof = profileOf(p);
-  let form = $state({ value: '', kind: prof.asset, env: '', notes: '' });
+  let form = $state({ value: '', kind: p.practice_type === 'laboratorio' ? 'ip' : prof.asset, env: '', notes: '' });
   let editId = $state(null);
   let edit = $state({});
   let outVal = $state('');
@@ -34,6 +34,8 @@
   let inScope = $derived(data.items.filter((i) => i.in_scope));
   let outScope = $derived(data.items.filter((i) => !i.in_scope));
   const isClient = p.kind === 'cliente';
+  // En un laboratorio no hay contrato: solo el objetivo (IP o host de la máquina).
+  const lab = p.practice_type === 'laboratorio';
   let typeOpts = $derived(cat.asset_type.map((t) => ({ value: t.id, label: t.name, color: t.color, icon: t.icon })));
   let envOpts = $derived(cat.env.map((e) => e.name));
 
@@ -69,26 +71,26 @@
   const touch = () => (dirty = true);
 </script>
 
-<div class="layout">
+<div class="layout" class:solo={lab}>
   <div class="main">
     <section class="card tbl">
-      <div class="sec-title"><h2>Activos en alcance <small>· {inScope.length}</small></h2></div>
+      <div class="sec-title"><h2>{lab ? 'Objetivo' : 'Activos en alcance'} <small>· {inScope.length}</small></h2></div>
       <form class="addrow" onsubmit={add}>
-        <input class="input sm mono" bind:value={form.value} placeholder={prof.scope} aria-label="Activo" />
+        <input class="input sm mono" bind:value={form.value} placeholder={lab ? '10.10.11.42, maquina.htb…' : prof.scope} aria-label="Activo" />
         <Select size="sm" bind:value={form.kind} options={typeOpts} label="Tipo" />
-        <Combobox size="sm" bind:value={form.env} options={envOpts} placeholder="Entorno" label="Entorno" />
+        {#if !lab}<Combobox size="sm" bind:value={form.env} options={envOpts} placeholder="Entorno" label="Entorno" />{/if}
         <input class="input sm" bind:value={form.notes} placeholder="Notas" aria-label="Notas" />
         <button class="btn sm" disabled={!form.value.trim()}><Icon name="plus" size={15} width={2.4} />Agregar</button>
       </form>
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}
       {#if inScope.length}
-        <div class="head"><span>Activo</span><span>Tipo</span><span>Entorno</span><span>Notas</span><span></span></div>
+        <div class="head"><span>{lab ? 'Objetivo' : 'Activo'}</span><span>Tipo</span>{#if !lab}<span>Entorno</span>{/if}<span>Notas</span><span></span></div>
         {#each inScope as a (a.id)}
           {#if editId === a.id}
             <div class="r editing">
               <input class="input sm mono" bind:value={edit.value} />
               <Select size="sm" bind:value={edit.kind} options={typeOpts} label="Tipo" />
-              <Combobox size="sm" bind:value={edit.env} options={envOpts} label="Entorno" />
+              {#if !lab}<Combobox size="sm" bind:value={edit.env} options={envOpts} label="Entorno" />{/if}
               <input class="input sm" bind:value={edit.notes} />
               <span class="ra"><button class="icon-btn" onclick={saveEdit} aria-label="Guardar"><Icon name="check" size={15} /></button>
                 <button class="icon-btn" onclick={() => (editId = null)} aria-label="Cancelar"><Icon name="back" size={15} /></button></span>
@@ -97,7 +99,7 @@
             <div class="r">
               <span class="v mono">{a.value}</span>
               <span>{#if assetType(a.kind)}{@const t = assetType(a.kind)}<Tag icon={t.icon} color={t.color} label={t.name} size="sm" />{/if}</span>
-              <span class="muted">{a.env || '—'}</span>
+              {#if !lab}<span class="muted">{a.env || '—'}</span>{/if}
               <span class="muted nt">{a.notes || '—'}</span>
               <span class="ra"><button class="icon-btn" onclick={() => { editId = a.id; edit = { value: a.value, kind: a.kind, env: a.env, notes: a.notes, in_scope: true }; }} aria-label="Editar"><Icon name="edit" size={15} /></button>
                 <button class="icon-btn danger" onclick={() => del(a.id)} aria-label="Eliminar"><Icon name="trash" size={15} /></button></span>
@@ -105,10 +107,11 @@
           {/if}
         {/each}
       {:else}
-        <p class="none">Agrega los dominios, URLs, IPs o rangos autorizados para la prueba.</p>
+        <p class="none">{lab ? 'Agrega la IP o el host de la máquina. Se sugiere en tus notas y write-up.' : 'Agrega los dominios, URLs, IPs o rangos autorizados para la prueba.'}</p>
       {/if}
     </section>
 
+    {#if !lab}
     <section class="card out">
       <div class="sec-title"><h2>Fuera de alcance <small>· {outScope.length}</small></h2><Icon name="ban" size={16} stroke="#8b8b94" /></div>
       <div class="pills">
@@ -116,8 +119,10 @@
         <form onsubmit={addOut} class="pf"><input class="input sm mono" bind:value={outVal} placeholder="pagos.tuempresa.com, red interna…" aria-label="Fuera de alcance" /></form>
       </div>
     </section>
+    {/if}
   </div>
 
+  {#if !lab}
   <aside class="side">
     <section class="card box">
       <div class="sec-title"><h2>Condiciones</h2></div>
@@ -145,10 +150,13 @@
     {/if}
     <button class="btn sm save" disabled={!dirty} onclick={saveRules}>Guardar condiciones</button>
   </aside>
+  {/if}
 </div>
 
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+  .layout.solo { grid-template-columns: minmax(0, 1fr); }
+  .solo .addrow, .solo .head, .solo .r { grid-template-columns: minmax(0, 2fr) 150px minmax(0, 1.6fr) 84px; }
   .main, .side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .tbl, .out, .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
   .addrow, .head, .r { display: grid; grid-template-columns: minmax(0, 2fr) 130px minmax(0, 1fr) minmax(0, 1.6fr) 84px; gap: 10px; align-items: center; }

@@ -8,7 +8,7 @@
   import { toast } from './toast.svelte.js';
   import { ago } from './time.js';
 
-  let { note, onsaved = () => {}, ondeleted = () => {}, deletable = true, noun = 'nota', placeholder = 'Escribe en Markdown… pega capturas o GIFs con Ctrl+V' } = $props();
+  let { note, onsaved = () => {}, ondeleted = () => {}, deletable = true, noun = 'nota', docMeta = [], placeholder = 'Escribe en Markdown… pega capturas o GIFs con Ctrl+V' } = $props();
   let title = $state(note.title);
   let body = $state(note.body);
   let mode = $state('split');
@@ -119,7 +119,7 @@
         {#if menu}
           <div class="menu card" role="menu">
             <button onclick={() => { menu = false; download(`/notes/${note.id}/export`, 'nota.zip'); }}><Icon name="file" size={15} /><span>Markdown<small>.zip con sus imágenes</small></span></button>
-            <button onclick={() => { menu = false; printDoc(title, html); }}><Icon name="download" size={15} /><span>PDF<small>con “Guardar como PDF”</small></span></button>
+            <button onclick={() => { menu = false; printDoc(title, html, { kind: noun === 'nota' ? 'Nota' : 'Write-up', meta: docMeta }); }}><Icon name="download" size={15} /><span>PDF<small>con “Guardar como PDF”</small></span></button>
             <button onclick={() => { menu = false; copyMd(); }}><Icon name="copy" size={15} /><span>Copiar Markdown<small>para pegarlo donde quieras</small></span></button>
           </div>
         {/if}

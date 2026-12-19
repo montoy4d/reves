@@ -158,8 +158,8 @@
           {#snippet footer(close)}<a class="manage" href="#/catalogos/documentos" onclick={() => { close(); modal = null; }}><Icon name="gear" size={13} />Administrar tipos de documento</a>{/snippet}
         </Select></div>
         <div class="field"><label for="ds">Estado</label><Select id="ds" bind:value={f.status} options={statusOpts} /></div>
-        <div class="field"><label for="dd">Fecha del documento</label><DatePicker id="dd" bind:value={f.doc_date} /></div>
-        {#if docType(f.kind).expires}<div class="field"><label for="dv">Vence el</label><DatePicker id="dv" bind:value={f.valid_until} /></div>{/if}
+        <div class="field"><label for="dd">Fecha del documento</label><DatePicker id="dd" bind:value={f.doc_date} onchange={(v) => { if (f.valid_until && f.valid_until < v) f.valid_until = ""; }} /></div>
+        {#if docType(f.kind).expires}<div class="field"><label for="dv">Vence el</label><DatePicker id="dv" bind:value={f.valid_until} min={f.doc_date} /></div>{/if}
       </div>
       {#if busy && modal.file}<div class="prog"><span style="width:{progress * 100}%"></span></div>{/if}
       {#if err}<div class="error"><Icon name="alert" size={15} />{err}</div>{/if}

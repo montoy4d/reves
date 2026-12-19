@@ -16,6 +16,14 @@
   let next = $derived(p.stages[idx + 1]);
   let prev = $derived(p.stages[idx - 1]);
   let isClient = $derived(p.kind === 'cliente');
+  // Cuánto lleva en la etapa actual, en palabras.
+  let since = $derived.by(() => {
+    const ts = p.stage_dates[p.stage];
+    if (!ts) return '';
+    const d = Math.floor((Date.now() - new Date(ts)) / 86400000);
+    const when = d <= 0 ? 'desde hoy' : d === 1 ? 'desde ayer' : `hace ${d} días`;
+    return `En esta etapa ${when} · ${fdate(ts)}`;
+  });
   let needsDocs = $derived(isClient && next && p.stages.indexOf(next) >= p.stages.indexOf('ejecucion') && idx < p.stages.indexOf('ejecucion'));
 
   async function go(stage) {
@@ -66,24 +74,29 @@
   ] : [
     ['Inicio', fdate(p.start_date)],
     [p.practice_type === 'laboratorio' ? 'Completado' : 'Terminado', p.end_date ? fdate(p.end_date) : 'En curso'],
-    ['Tiempo dedicado', p.start_date ? `${days(p.start_date, p.end_date)} días` : '—'],
+    ['Tiempo dedicado', p.start_date ? ((n) => (n === 0 ? 'Desde hoy' : n === 1 ? '1 día' : `${n} días`))(days(p.start_date, p.end_date)) : '—'],
   ]);
 </script>
 
 <section class="card stagecard">
-  <div class="sec-title">
-    <h2>Etapa actual: <span class="cur">{stageLabel(p, p.stage)}</span></h2>
+  <div class="sh">
+    <div class="now">
+      <span class="cmd mono"><b>$</b> etapa {String(idx + 1).padStart(2, '0')}<i>/</i>{String(p.stages.length).padStart(2, '0')}</span>
+      <h2>{stageLabel(p, p.stage)}</h2>
+      <span class="since">{since}</span>
+    </div>
     <div class="acts">
       {#if prev}<button class="btn ghost sm" disabled={busy} onclick={() => go(prev)}><Icon name="back" size={15} />{stageLabel(p, prev)}</button>{/if}
-      {#if next}<button class="btn sm" disabled={busy || (needsDocs && p.blockers.length > 0)} onclick={() => go(next)}>Pasar a {stageLabel(p, next)}<Icon name="arrow" size={15} /></button>{/if}
+      {#if next}<button class="btn sm" disabled={busy || (needsDocs && p.blockers.length > 0)} onclick={() => go(next)}>Pasar a {stageLabel(p, next)}<Icon name="arrow" size={15} /></button>
+      {:else}<span class="fin mono"><Icon name="check" size={14} />completado</span>{/if}
     </div>
   </div>
   <ol class="track" style="--n:{p.stages.length}">
     {#each p.stages as s, i}
-      <li class:done={i < idx} class:now={i === idx}>
-        <span class="dot">{i < idx ? '✓' : String(i + 1).padStart(2, '0')}</span>
-        <b>{stageLabel(p, s)}</b>
-        <small class="mono">{p.stage_dates[s] && i <= idx ? fdate(p.stage_dates[s], { year: false }) : '—'}</small>
+      <li class:done={i < idx} class:cur={i === idx}>
+        <span class="bar"><i></i></span>
+        <span class="lbl"><span class="n mono">{i < idx ? '✓' : String(i + 1).padStart(2, '0')}</span><b>{stageLabel(p, s)}</b></span>
+        <small class="mono">{p.stage_dates[s] && i <= idx ? fdate(p.stage_dates[s], { year: false }) : i === idx + 1 ? 'siguiente' : '—'}</small>
       </li>
     {/each}
   </ol>
@@ -155,20 +168,31 @@
 {/if}
 
 <style>
-  .stagecard { padding: 22px 24px; display: flex; flex-direction: column; gap: 22px; }
-  .cur { color: var(--red-2); }
+  .stagecard { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 22px; position: relative; overflow: hidden; }
+  .stagecard::before { content: ''; position: absolute; left: -60px; top: -120px; width: 380px; height: 260px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(224, 52, 63, .07), transparent); }
+  .sh { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; position: relative; }
+  .now { display: flex; flex-direction: column; gap: 4px; }
+  .cmd { font-size: 11.5px; color: var(--tx-4); letter-spacing: .3px; }
+  .cmd b { color: var(--red); font-weight: 600; }
+  .cmd i { font-style: normal; color: #3a3a42; margin: 0 2px; }
+  .now h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.4px; }
+  .since { font-size: 12.5px; color: var(--tx-3); }
   .acts { display: flex; gap: 10px; }
-  .track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); }
-  .track li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-  .track li:not(:last-child)::after { content: ''; position: absolute; top: 16px; left: calc(50% + 22px); right: calc(-50% + 22px); height: 2px; border-radius: 2px; background: #26262c; }
-  .track li.done:not(:last-child)::after { background: var(--red); }
-  .dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 600;
-    border: 2px solid #2c2c33; background: #0d0d10; color: #5f5f67; }
-  .done .dot { border-color: var(--red); background: var(--red); color: #fff; }
-  .now .dot { border-color: var(--red); color: var(--red-2); box-shadow: 0 0 0 5px rgba(224, 52, 63, .15), 0 0 18px rgba(224, 52, 63, .45); }
-  .track b { font-size: 13px; font-weight: 600; color: var(--tx-3); }
-  .done b { color: var(--tx); } .now b { color: var(--red-2); }
-  .track small { font-size: 11px; color: var(--tx-4); }
+  .fin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #77a88d; }
+  .track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; position: relative; }
+  .track li { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .bar { height: 4px; border-radius: 3px; background: #1f1f25; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; }
+  .done .bar i { width: 100%; background: #4a4a53; }
+  .cur .bar i { width: 100%; background: linear-gradient(90deg, #7a1d24, #c43a43); box-shadow: 0 0 12px rgba(224, 52, 63, .35); }
+  .lbl { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .n { font-size: 11px; color: #4a4a52; flex: none; }
+  .lbl b { font-size: 13px; font-weight: 600; color: #5f5f68; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .done .n { color: #77a88d; } .done .lbl b { color: #a5a5ad; }
+  .cur .n { color: var(--red-2); } .cur .lbl b { color: #fff; }
+  .track small { font-size: 11px; color: #4a4a52; padding-left: 26px; margin-top: -6px; }
+  .done small { color: var(--tx-4); } .cur small { color: var(--tx-3); }
   .block { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; font-size: 13px; color: #f0c48f;
     background: rgba(232, 163, 61, .07); border: 1px solid rgba(232, 163, 61, .25); }
   .block b { color: #f6d3a8; }

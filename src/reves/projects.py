@@ -157,10 +157,17 @@ def _check_fields(data: dict) -> dict:
         out[key] = value
     if "name" in out and not out["name"]:
         raise ProjectError("El proyecto necesita un nombre.")
-    s, e = out.get("start_date"), out.get("end_date")
+    _check_order(out)
+    return out
+
+
+def _check_order(d: dict) -> None:
+    """Fechas con sentido: el fin y la entrega del informe no van antes del inicio."""
+    s, e, r = d.get("start_date"), d.get("end_date"), d.get("report_date")
     if s and e and e < s:
         raise ProjectError("La fecha de fin no puede ser anterior a la de inicio.")
-    return out
+    if r and (s and r < s or e and r < e):
+        raise ProjectError("La entrega del informe no puede ser anterior a las pruebas.")
 
 
 # --- proyectos ---------------------------------------------------------------
@@ -286,9 +293,7 @@ def update(vault: "Vault", pid: str, data: dict) -> dict:
             fields.pop("retest_enabled", None)
             fields.pop("client_type", None)
         merged = {**p, **fields}
-        s, e = merged.get("start_date"), merged.get("end_date")
-        if s and e and e < s:
-            raise ProjectError("La fecha de fin no puede ser anterior a la de inicio.")
+        _check_order(merged)
         if fields:
             fields["updated_at"] = now()
             sets = ", ".join(f"{k} = :{k}" for k in fields)
@@ -516,6 +521,8 @@ def _doc_fields(data: dict) -> dict:
             if v and not DATE_RE.match(v):
                 raise ProjectError("Fecha con formato inválido (AAAA-MM-DD).")
             out[k] = v
+    if out.get("doc_date") and out.get("valid_until") and out["valid_until"] < out["doc_date"]:
+        raise ProjectError("El vencimiento no puede ser anterior a la fecha del documento.")
     return out
 
 

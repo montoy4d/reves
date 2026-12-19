@@ -49,7 +49,7 @@
 
   async function pdf() {
     menu = false;
-    try { const d = await get(`${base}/writeups/document`); printDoc(d.title, render(d.markdown)); } catch (e) { toast(e.message, 'err'); }
+    try { const d = await get(`${base}/writeups/document`); printDoc(d.title, render(d.markdown.replace(/^# .*\n+/, '')), { kind: 'Write-ups del evento', meta: [p.platform, p.team && `equipo ${p.team}`, ch?.stats && `${ch.stats.solved} de ${ch.stats.total} retos`] }); } catch (e) { toast(e.message, 'err'); }
   }
   async function zip() {
     menu = false;
@@ -94,7 +94,7 @@
     </aside>
 
     {#if note}
-      {#key note.id}<NoteEditor {note} noun="write-up" onsaved={saved} ondeleted={removed} placeholder="Cómo lo resolviste: análisis, comandos, capturas…" />{/key}
+      {#key note.id}<NoteEditor {note} noun="write-up" docMeta={[p.name, current ? category(current.category).name : p.platform]} onsaved={saved} ondeleted={removed} placeholder="Cómo lo resolviste: análisis, comandos, capturas…" />{/key}
     {:else if note === null}
       <section class="card start">
         <span class="ico">{#if current}<Glyph name={category(current.category).icon} size={22} color={category(current.category).color} />{:else}<Icon name="trophy" size={22} stroke="#c0767c" />{/if}</span>

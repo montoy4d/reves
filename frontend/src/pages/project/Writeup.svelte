@@ -39,7 +39,7 @@
     {/snippet}
   </Empty>
 {:else if note}
-  {#key note.id}<NoteEditor {note} noun="write-up" ondeleted={() => (note = null)} placeholder="Escribe tu write-up en Markdown… pega capturas con Ctrl+V" />{/key}
+  {#key note.id}<NoteEditor {note} noun="write-up" docMeta={[p.name, p.platform, p.difficulty, p.os_name]} ondeleted={() => (note = null)} placeholder="Escribe tu write-up en Markdown… pega capturas con Ctrl+V" />{/key}
 {/if}
 
 <style>
