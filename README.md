@@ -58,11 +58,11 @@ Exporta en PDF o Word, en español o inglés, con tu logo y tus colores: portada
   <img src="assets/screens/report-light.png" alt="Informe de pentest generado por Reves" width="100%">
 </picture>
 
-## Oscuro o claro, en español o inglés
+## Oscuro, gris o claro, en español o inglés
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screens/themes-dark.png">
-  <img src="assets/screens/themes-light.png" alt="Reves en tema oscuro y en tema claro, en español y en inglés" width="100%">
+  <img src="assets/screens/themes-light.png" alt="Reves en tema oscuro, gris y claro, en español y en inglés" width="100%">
 </picture>
 
 <br>
