@@ -16,6 +16,7 @@
   import Evidence from './Evidence.svelte';
   import Report from './Report.svelte';
   import CtfWriteups from './CtfWriteups.svelte';
+  import Tools from './Tools.svelte';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -38,13 +39,13 @@
     const soon = (id, label) => ({ id, label, soon: true });
     const T = (id, label) => ({ id, label });
     if (p.kind === 'cliente') return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('documentos', 'Documentos'), T('bitacora', 'Bitácora'),
-      T('hallazgos', 'Hallazgos'), T('evidencias', 'Evidencias'), T('informe', 'Informe'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+      T('hallazgos', 'Hallazgos'), T('evidencias', 'Evidencias'), T('informe', 'Informe'), T('notas', 'Notas'), T('herramientas', 'Herramientas')];
     if (p.kind === 'bugbounty') return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('reportes', 'Reportes'), T('evidencias', 'Evidencias'),
-      T('bitacora', 'Bitácora'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
-    if (p.practice_type === 'ctf') return [T('resumen', 'Resumen'), T('retos', 'Retos'), T('writeups', 'Write-ups'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
-    if (p.practice_type === 'laboratorio') return [T('resumen', 'Resumen'), T('alcance', 'Objetivo'), T('writeup', 'Write-up'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+      T('bitacora', 'Bitácora'), T('notas', 'Notas'), T('herramientas', 'Herramientas')];
+    if (p.practice_type === 'ctf') return [T('resumen', 'Resumen'), T('retos', 'Retos'), T('writeups', 'Write-ups'), T('notas', 'Notas'), T('herramientas', 'Herramientas')];
+    if (p.practice_type === 'laboratorio') return [T('resumen', 'Resumen'), T('alcance', 'Objetivo'), T('writeup', 'Write-up'), T('notas', 'Notas'), T('herramientas', 'Herramientas')];
     return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('hallazgos', 'Hallazgos'), T('evidencias', 'Evidencias'), T('writeup', 'Write-up'),
-      T('informe', 'Informe'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+      T('informe', 'Informe'), T('notas', 'Notas'), T('herramientas', 'Herramientas')];
   });
   let k = $derived(p ? kindOf(p) : null);
 
@@ -104,6 +105,7 @@
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
   {:else if tab === 'reportes' && p.kind === 'bugbounty'}<Reports project={p} onchange={load} />
   {:else if tab === 'bitacora' && p.kind !== 'practica'}<Logbook project={p} />
+  {:else if tab === 'herramientas'}<Tools project={p} />
   {:else if tab === 'notas'}<NotesPanel pid={p.id} emptyTitle="Sin notas en este proyecto"
     emptyText="Tu cuaderno de trabajo: salida de herramientas, ideas, payloads, capturas y GIFs. Es opcional: úsalo solo si te sirve." />
   {:else}<Summary project={p} onchange={(np) => { if (np) p = { ...p, ...np }; load(); }} />{/if}

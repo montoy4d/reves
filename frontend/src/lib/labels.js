@@ -110,3 +110,34 @@ export const FINDING_STATUS = {
   aceptado: { label: 'Riesgo aceptado', color: '#9b8fbf' },
   falso_positivo: { label: 'Falso positivo', color: '#8d8d96' },
 };
+
+// Comandos reutilizables (Plantillas → Comandos y la pestaña Herramientas).
+export const CMD_CATEGORIES = {
+  reconocimiento: 'Reconocimiento',
+  web: 'Web',
+  infraestructura: 'Infraestructura',
+  active_directory: 'Active Directory',
+  explotacion: 'Explotación',
+  general: 'General',
+};
+export const CMD_VARS = {
+  objetivo: 'IP o host del objetivo',
+  url: 'URL base, con https://',
+  dominio: 'Dominio sin protocolo',
+  puerto: 'Puerto o lista de puertos',
+  lhost: 'Tu IP de origen o de escucha',
+  wordlist: 'Ruta de tu diccionario',
+  usuario: 'Usuario de prueba',
+};
+// Parte un comando en texto y variables para resaltarlas o rellenarlas.
+export function cmdParts(cmd) {
+  const out = [];
+  let last = 0;
+  for (const m of cmd.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > last) out.push({ t: cmd.slice(last, m.index) });
+    out.push({ v: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < cmd.length) out.push({ t: cmd.slice(last) });
+  return out;
+}

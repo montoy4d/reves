@@ -1,5 +1,5 @@
 <script>
-  // Hallazgos del pentest: severidad con CVSS 3.1, activo, CWE, estado, textos del informe y evidencias.
+  // Hallazgos del pentest: severidad con CVSS 4.0, activo, CWE, estado, textos del informe y evidencias.
   import Icon from '../../lib/Icon.svelte';
   import Empty from '../../lib/Empty.svelte';
   import Select from '../../lib/Select.svelte';
@@ -27,6 +27,31 @@
   let lightbox = $state(null);
   let busy = $state(0);
   let picker;
+  // Nuevo hallazgo: en blanco o desde la biblioteca de plantillas.
+  let mode = $state('blank');
+  let lib = $state([]);
+  let q = $state('');
+  let tplSel = $state(null);
+  let tplAsset = $state('');
+  let shown = $derived(lib.filter((t) => !q.trim() || (t.title + ' ' + t.cwe).toLowerCase().includes(q.trim().toLowerCase())));
+  function openNew() {
+    adding = true; mode = 'blank'; q = ''; tplSel = null; tplAsset = assets[0] || '';
+    get('/library/findings').then((r) => (lib = r.items)).catch(() => {});
+  }
+  async function fromLibrary(e) {
+    e.preventDefault();
+    try {
+      const f = await post(`${base}/from-library`, { template_id: tplSel, asset: tplAsset });
+      adding = false; await load(f.id); toast('Hallazgo creado desde la biblioteca. Ajusta los pasos y agrega tus evidencias.');
+    } catch (ex) { toast(ex.message, 'err'); }
+  }
+  async function toLibrary() {
+    try {
+      const t = await post(`${base}/${d.id}/to-library`);
+      toast(t.updated ? 'Plantilla actualizada en tu biblioteca.' : 'Guardado en tu biblioteca de hallazgos (Plantillas).');
+    }
+    catch (ex) { toast(ex.message, 'err'); }
+  }
 
   const STATUS = FINDING_STATUS;
   const sevOpts = Object.entries(SEVERITY).map(([k, v]) => ({ value: k, label: v.label, color: v.solid }));
@@ -86,7 +111,7 @@
 {#if data && !data.items.length}
   <Empty icon="alert" title="Sin hallazgos todavía"
     text="Registra cada vulnerabilidad con su severidad (puedes calcular el CVSS 4.0), el activo afectado y sus evidencias. De aquí sale el informe.">
-    {#snippet action()}<button class="btn sm" onclick={() => (adding = true)}><Icon name="plus" size={15} width={2.4} />Nuevo hallazgo</button>{/snippet}
+    {#snippet action()}<button class="btn sm" onclick={openNew}><Icon name="plus" size={15} width={2.4} />Nuevo hallazgo</button>{/snippet}
   </Empty>
 {:else if data}
   <div class="card top">
@@ -103,7 +128,7 @@
       </div>
     </div>
     <div class="st2"><b class="mono">{open_}<small>/{total}</small></b><span>abiertos</span></div>
-    <button class="btn sm" onclick={() => (adding = true)}><Icon name="plus" size={15} width={2.4} />Nuevo hallazgo</button>
+    <button class="btn sm" onclick={openNew}><Icon name="plus" size={15} width={2.4} />Nuevo hallazgo</button>
   </div>
 
   <div class="ly">
@@ -125,6 +150,7 @@
         <div class="dh">
           <span class="code mono">{d.code}</span>
           <input class="title" bind:value={d.title} onblur={() => changed('title') && d.title.trim() && save({ title: d.title })} aria-label="Título del hallazgo" />
+          <button class="icon-btn" onclick={toLibrary} title="Guardar en la biblioteca" aria-label="Guardar en la biblioteca"><Icon name="book" size={15} /></button>
           <button class="icon-btn danger" onclick={() => (confirmDel = true)} aria-label="Eliminar hallazgo"><Icon name="trash" size={15} /></button>
         </div>
 
@@ -180,13 +206,37 @@
 {/if}
 
 {#if adding}
-  <Modal cmd="reves add --hallazgo" title="Nuevo hallazgo" onclose={() => (adding = false)} width={560}>
-    <form class="nf" onsubmit={create}>
-      <div class="field"><label for="nt">Título</label><input id="nt" class="input" bind:value={nf.title} placeholder="IDOR permite ver facturas de otros clientes" required /></div>
-      <div class="field"><label for="ns">Severidad inicial</label><Select id="ns" bind:value={nf.severity} options={sevOpts} /></div>
-      <p class="muted sm">Después puedes calcular el CVSS 4.0: la severidad se ajusta sola al puntaje.</p>
-      <div class="btns"><button type="button" class="btn ghost sm" onclick={() => (adding = false)}>Cancelar</button><button class="btn sm" disabled={!nf.title.trim()}>Crear hallazgo</button></div>
-    </form>
+  <Modal cmd="reves add --hallazgo" title="Nuevo hallazgo" onclose={() => (adding = false)} width={mode === 'lib' ? 680 : 560}>
+    <div class="seg mseg" role="radiogroup" aria-label="Cómo empezar">
+      <button type="button" class:on={mode === 'blank'} onclick={() => (mode = 'blank')}><Icon name="edit" size={14} />En blanco</button>
+      <button type="button" class:on={mode === 'lib'} onclick={() => (mode = 'lib')}><Icon name="book" size={14} />Desde la biblioteca<span class="mono cnt">{lib.length}</span></button>
+    </div>
+    {#if mode === 'blank'}
+      <form class="nf" onsubmit={create}>
+        <div class="field"><label for="nt">Título</label><input id="nt" class="input" bind:value={nf.title} placeholder="IDOR permite ver facturas de otros clientes" required /></div>
+        <div class="field"><label for="ns">Severidad inicial</label><Select id="ns" bind:value={nf.severity} options={sevOpts} /></div>
+        <p class="muted sm">Después puedes calcular el CVSS 4.0: la severidad se ajusta sola al puntaje.</p>
+        <div class="btns"><button type="button" class="btn ghost sm" onclick={() => (adding = false)}>Cancelar</button><button class="btn sm" disabled={!nf.title.trim()}>Crear hallazgo</button></div>
+      </form>
+    {:else}
+      <form class="nf" onsubmit={fromLibrary}>
+        <div class="srch"><Icon name="search" size={15} /><input class="input" bind:value={q} placeholder="Buscar por nombre o CWE" aria-label="Buscar en la biblioteca" /></div>
+        <div class="tl" role="listbox" aria-label="Plantillas de hallazgos">
+          {#each shown as t (t.id)}
+            <button type="button" role="option" aria-selected={tplSel === t.id} class="ti" class:on={tplSel === t.id} onclick={() => (tplSel = t.id)}>
+              <i style="background:{SEVERITY[t.severity].solid}"></i>
+              <span class="tt"><b>{t.title}</b><small class="mono">{t.cvss_score != null ? t.cvss_score.toFixed(1) + ' · ' : ''}{SEVERITY[t.severity].label}{t.cwe ? ' · ' + t.cwe.split(' · ')[0] : ''}</small></span>
+              {#if tplSel === t.id}<Icon name="check" size={15} stroke="#e0343f" />{/if}
+            </button>
+          {:else}
+            <p class="none">{lib.length ? 'Nada coincide con la búsqueda.' : 'Tu biblioteca está vacía. Guarda hallazgos desde su detalle o créalos en Plantillas.'}</p>
+          {/each}
+        </div>
+        <div class="field"><label for="ta">Activo afectado</label><Combobox id="ta" bind:value={tplAsset} options={assets} placeholder="api.tuempresa.com/v2/facturas" mono /></div>
+        <p class="muted sm">Se copian los textos y el CVSS. Ajusta los pasos a este objetivo y agrega tus evidencias.</p>
+        <div class="btns"><button type="button" class="btn ghost sm" onclick={() => (adding = false)}>Cancelar</button><button class="btn sm" disabled={!tplSel}>Crear hallazgo</button></div>
+      </form>
+    {/if}
   </Modal>
 {/if}
 {#if cvssOpen && d}<CvssPicker value={d.cvss_vector} onclose={() => (cvssOpen = false)} onapply={(v) => { cvssOpen = false; save({ cvss_vector: v }); }} />{/if}
@@ -256,6 +306,24 @@
   .rt { padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
   .group { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--tx-4); }
   .nf { display: flex; flex-direction: column; gap: 14px; }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line); height: 42px; }
+  .seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 7px; border: 0; background: none; font-size: 12.5px; color: var(--tx-3); cursor: pointer; }
+  .seg button:hover { color: #fff; }
+  .seg button.on { background: #24242b; color: #fff; font-weight: 600; box-shadow: inset 0 0 0 1px #34343c; }
+  .mseg { margin: -6px 0 2px; }
+  .cnt { font-size: 11px; color: var(--tx-4); font-weight: 400; }
+  .srch { position: relative; }
+  .srch :global(svg) { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--tx-4); pointer-events: none; }
+  .srch .input { padding-left: 40px; }
+  .tl { display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: #0f0f13; }
+  .ti { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--tx); text-align: left; cursor: pointer; }
+  .ti:hover { background: #18181d; }
+  .ti.on { background: #1c1c22; border-color: #2c2c33; }
+  .ti > i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tt b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt small { font-size: 11px; color: var(--tx-4); }
+  .none { margin: 0; padding: 22px; text-align: center; font-size: 13px; color: var(--tx-4); }
   .sm { font-size: 12.5px; margin: -4px 0 0; }
   .btns { display: flex; justify-content: flex-end; gap: 10px; }
   .warnp { margin: -6px 0 0; color: #d9b48f; font-size: 13.5px; }

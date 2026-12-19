@@ -109,6 +109,7 @@ def get_cfg(vault: "Vault", pid: str) -> dict:
             "sections": "",
             "exec_summary": "",
             "conclusions": "",
+            "template_id": None,
         }
     r["sections"] = [s for s in (r["sections"] or ",".join(SECTIONS)).split(",") if s in SECTIONS]
     return r
@@ -145,14 +146,25 @@ def set_cfg(vault: "Vault", pid: str, data: dict) -> dict:
             if len(v) > limit:
                 raise ProjectError("Texto demasiado largo.")
             cur[key] = v
+    if "template_id" in data:
+        tid = data["template_id"] or None
+        if tid:
+            with vault.conn() as con:
+                if not con.execute(
+                    "SELECT 1 FROM report_templates WHERE id = ?", (tid,)
+                ).fetchone():
+                    raise ProjectError("Plantilla de Word no encontrada.")
+        cur["template_id"] = tid
     with vault.conn() as con:
         con.execute(
             "INSERT INTO report_cfg(project_id, lang, kind, version, report_date, sections, "
-            "exec_summary, conclusions, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "exec_summary, conclusions, template_id, updated_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(project_id) DO UPDATE SET lang = excluded.lang, kind = excluded.kind, "
             "version = excluded.version, report_date = excluded.report_date, "
             "sections = excluded.sections, exec_summary = excluded.exec_summary, "
-            "conclusions = excluded.conclusions, updated_at = excluded.updated_at",
+            "conclusions = excluded.conclusions, template_id = excluded.template_id, "
+            "updated_at = excluded.updated_at",
             (
                 pid,
                 cur["lang"],
@@ -162,6 +174,7 @@ def set_cfg(vault: "Vault", pid: str, data: dict) -> dict:
                 ",".join(cur["sections"]),
                 cur["exec_summary"],
                 cur["conclusions"],
+                cur["template_id"],
                 now(),
             ),
         )

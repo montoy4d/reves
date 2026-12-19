@@ -4,7 +4,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from reves import files, projects
@@ -653,6 +653,7 @@ class ReportCfgIn(BaseModel):
     sections: list[str] | None = None
     exec_summary: str | None = None
     conclusions: str | None = None
+    template_id: str | None = None
 
 
 def report_router(session) -> APIRouter:
@@ -691,3 +692,116 @@ def report_router(session) -> APIRouter:
         return report.data(v, pid)
 
     return r
+
+
+class TemplateIn(BaseModel):
+    title: str | None = None
+    severity: str | None = None
+    cvss_vector: str | None = None
+    cwe: str | None = None
+    description: str | None = None
+    impact: str | None = None
+    steps: str | None = None
+    recommendation: str | None = None
+    refs: str | None = None
+
+
+class ApplyIn(BaseModel):
+    template_id: str
+    asset: str = ""
+
+
+class CommandIn(BaseModel):
+    name: str | None = None
+    tool: str | None = None
+    command: str | None = None
+    category: str | None = None
+    notes: str | None = None
+
+
+def library_router(session) -> APIRouter:
+    from reves import library, wordexport
+
+    r = APIRouter(prefix="/api")
+
+    @r.get("/library/findings")
+    def tpls(v: Vault = Depends(session)):
+        return {"items": library.list_templates(v)}
+
+    @r.post("/library/findings")
+    def add_tpl(body: TemplateIn, v: Vault = Depends(session)):
+        return library.save_template(v, body.model_dump(exclude_unset=True))
+
+    @r.patch("/library/findings/{tid}")
+    def edit_tpl(tid: str, body: TemplateIn, v: Vault = Depends(session)):
+        return library.save_template(v, body.model_dump(exclude_unset=True), tid)
+
+    @r.delete("/library/findings/{tid}")
+    def del_tpl(tid: str, v: Vault = Depends(session)):
+        library.delete_template(v, tid)
+        return {"ok": True}
+
+    @r.post("/projects/{pid}/findings/from-library")
+    def apply(pid: str, body: ApplyIn, v: Vault = Depends(session)):
+        return library.apply(v, pid, body.template_id, body.asset)
+
+    @r.post("/projects/{pid}/findings/{fid}/to-library")
+    def to_lib(pid: str, fid: str, v: Vault = Depends(session)):
+        return library.from_finding(v, pid, fid)
+
+    @r.get("/library/commands")
+    def cmds(v: Vault = Depends(session)):
+        return {"items": library.list_commands(v), "vars": library.VARS}
+
+    @r.post("/library/commands")
+    def add_cmd(body: CommandIn, v: Vault = Depends(session)):
+        return library.save_command(v, body.model_dump(exclude_unset=True))
+
+    @r.patch("/library/commands/{cid}")
+    def edit_cmd(cid: str, body: CommandIn, v: Vault = Depends(session)):
+        return library.save_command(v, body.model_dump(exclude_unset=True), cid)
+
+    @r.delete("/library/commands/{cid}")
+    def del_cmd(cid: str, v: Vault = Depends(session)):
+        library.delete_command(v, cid)
+        return {"ok": True}
+
+    @r.get("/report-templates")
+    def rtpls(v: Vault = Depends(session)):
+        return {"items": wordexport.list_templates(v)}
+
+    @r.post("/report-templates")
+    async def add_rtpl(
+        request: Request, name: str = Query(..., max_length=255), v: Vault = Depends(session)
+    ):
+        return await wordexport.add_template(v, name, request.stream())
+
+    @r.delete("/report-templates/{tid}")
+    def del_rtpl(tid: str, v: Vault = Depends(session)):
+        wordexport.delete_template(v, tid)
+        return {"ok": True}
+
+    @r.get("/report-templates/sample")
+    def sample(v: Vault = Depends(session)):
+        return Response(
+            wordexport.sample_template(),
+            media_type=DOCX,
+            headers={"Content-Disposition": 'attachment; filename="plantilla-ejemplo-reves.docx"'},
+        )
+
+    @r.get("/projects/{pid}/report/docx")
+    def docx(pid: str, template: str | None = None, v: Vault = Depends(session)):
+        if template:
+            name, data = wordexport.build_custom(v, pid, template)
+        else:
+            name, data = wordexport.build_default(v, pid)
+        return Response(
+            data,
+            media_type=DOCX,
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"},
+        )
+
+    return r
+
+
+DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

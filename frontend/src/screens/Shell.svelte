@@ -56,7 +56,7 @@
     </div>
   </aside>
   <main>
-    {#if section === 'plantillas'}<Templates />
+    {#if section === 'plantillas'}<Templates tab={route[1] || 'hallazgos'} />
     {:else if section === 'notas'}<Notes />
     {:else if section === 'catalogos'}<Catalogs tab={route[1] || 'servicios'} />
     {:else if section === 'ajustes'}<Settings tab={route[1] || 'seguridad'} {status} />

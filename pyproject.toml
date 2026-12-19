@@ -17,6 +17,8 @@ dependencies = [
   "argon2-cffi>=23.1",
   "cryptography>=43",
   "sqlcipher3>=0.5.4",
+  "python-docx>=1.1",
+  "docxtpl>=0.18",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +46,9 @@ extend-immutable-calls = ["fastapi.Depends"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S105", "S106"]
+# Textos largos de contenido (plantillas de hallazgos y del informe en Word).
+"src/reves/library.py" = ["E501"]
+"src/reves/wordexport.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -2,7 +2,8 @@
   // Informe del proyecto: ajustes a la izquierda y vista previa en vivo a la derecha.
   import Icon from '../../lib/Icon.svelte';
   import DatePicker from '../../lib/DatePicker.svelte';
-  import { get, put } from '../../lib/api.js';
+  import Select from '../../lib/Select.svelte';
+  import { get, put, download } from '../../lib/api.js';
   import { buildReport } from '../../lib/reportDoc.js';
   import { printHtml } from '../../lib/printDoc.js';
   import { toast } from '../../lib/toast.svelte.js';
@@ -25,9 +26,19 @@
     ['bitacora', 'Anexo de bitácora', 'Actividad registrada, respaldo legal'],
   ];
 
+  let tpls = $state([]);
+  let wordBusy = $state(false);
   async function load() {
     d = await get(`${base}/data`);
-    cfg = { ...d.cfg };
+    cfg = { ...d.cfg, template_id: d.cfg.template_id || '' };
+    tpls = (await get('/report-templates')).items;
+  }
+  let tplOpts = $derived([{ value: '', label: 'Diseño de Reves' }, ...tpls.map((t) => ({ value: t.id, label: t.name }))]);
+  async function word() {
+    wordBusy = true;
+    try { await download(`${base}/docx${cfg.template_id ? '?template=' + cfg.template_id : ''}`, 'informe.docx'); }
+    catch (e) { toast(e.message, 'err'); }
+    finally { wordBusy = false; }
   }
   $effect(() => { load(); });
 
@@ -52,7 +63,7 @@
     Object.assign(cfg, patch);
     clearTimeout(saveT);
     saveT = setTimeout(async () => {
-      try { await put(base, { lang: cfg.lang, kind: cfg.kind, version: cfg.version, report_date: cfg.report_date || null, sections: cfg.sections, exec_summary: cfg.exec_summary, conclusions: cfg.conclusions }); }
+      try { await put(base, { lang: cfg.lang, kind: cfg.kind, version: cfg.version, report_date: cfg.report_date || null, sections: cfg.sections, exec_summary: cfg.exec_summary, conclusions: cfg.conclusions, template_id: cfg.template_id || null }); }
       catch (e) { toast(e.message, 'err'); }
     }, 500);
   }
@@ -108,8 +119,16 @@
       </section>
 
       {#if missing}<a class="warn" href="#/ajustes/marca"><Icon name="info" size={15} />Agrega tu nombre, empresa y logo en Ajustes → Tu marca para la portada.</a>{/if}
-      <button class="btn exp" onclick={pdf}><Icon name="download" size={16} />Exportar PDF</button>
-      <p class="hint">{nf} hallazgo{nf === 1 ? '' : 's'} · los marcados como falso positivo no se incluyen. En el cuadro de impresión elige «Guardar como PDF» y desmarca «Encabezados y pies de página».</p>
+      <section class="card box">
+        <div class="field"><label for="rtp">Plantilla para Word</label>
+          <Select id="rtp" bind:value={cfg.template_id} options={tplOpts} onchange={(v) => persist({ template_id: v })} /></div>
+        <p class="hint">{cfg.template_id ? 'Se rellena tu plantilla con los datos del proyecto. La vista previa muestra el diseño de Reves.' : 'Mismo contenido que el PDF, editable en Word.'} Sube tus plantillas en <a href="#/plantillas/word">Plantillas → Word</a>.</p>
+      </section>
+      <div class="exps">
+        <button class="btn exp" onclick={pdf}><Icon name="download" size={16} />Exportar PDF</button>
+        <button class="btn ghost exp" onclick={word} disabled={wordBusy}><Icon name="word" size={16} />{wordBusy ? 'Generando…' : 'Exportar Word'}</button>
+      </div>
+      <p class="hint">{nf} hallazgo{nf === 1 ? '' : 's'} · los marcados como falso positivo no se incluyen. En el cuadro de impresión del PDF elige «Guardar como PDF» y desmarca «Encabezados y pies de página».</p>
     </aside>
 
     <div class="pv card" bind:this={wrap} bind:clientWidth={ww}>
@@ -144,7 +163,9 @@
   .tg input:focus-visible + .track { box-shadow: 0 0 0 2px #fff; }
   textarea { resize: vertical; font-size: 13px; line-height: 1.55; }
   .warn { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: rgba(190, 162, 122, .08); border: 1px solid rgba(190, 162, 122, .3); color: #d9c39f; font-size: 12.5px; }
+  .exps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .exp { height: 46px; justify-content: center; font-size: 14px; }
+  .hint a { color: #c9c9cf; text-decoration: underline; text-underline-offset: 2px; }
   .hint { margin: 0; font-size: 11.5px; color: var(--tx-4); line-height: 1.5; }
   .pv { padding: 12px; height: calc(100vh - 230px); min-height: 640px; overflow: hidden; background: #121216; display: flex; justify-content: center; }
   .scaler { transform-origin: top center; flex: none; }

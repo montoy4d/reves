@@ -165,7 +165,6 @@ export function buildReport(d, opts = {}) {
     <p class="kick">${esc(retest ? t.kickerRetest : t.kicker)}</p>
     <h1 class="ct">${esc(p.name)}</h1>
     ${p.service ? `<p class="csv">${esc(p.service)}</p>` : ''}
-    <div class="crule"><i style="background:${accent}"></i></div>
   </div>
   <dl class="cmeta">
     <div><dt>${esc(t.client)}</dt><dd>${esc(client)}</dd></div>
@@ -201,7 +200,7 @@ export function buildReport(d, opts = {}) {
     const max = Math.max(1, ...Object.values(counts));
     parts.push(`<section class="pg">${H('exec')}
   <div class="exec-top">
-    <div class="riskbox" style="--c:${worst ? SEV_COLOR[worst] : '#6b7280'}"><span>${esc(t.overall)}</span><b>${esc(worst ? t.risk[worst] : t.risk.none)}</b><small>${fs.length} ${esc(t.findingsN)}</small></div>
+    <div class="riskbox" style="--c:${worst ? SEV_COLOR[worst] : '#6b7280'}"><span>${esc(t.overall)}</span><b><i></i>${esc(worst ? t.risk[worst] : t.risk.none)}</b><small>${fs.length} ${esc(t.findingsN)}</small></div>
     <div class="chart"><p class="cap">${esc(t.bySeverity)}</p>
       ${SEVS.map((s) => `<div class="bar"><span>${esc(t.sev[s])}</span><div class="track"><i style="width:${(counts[s] / max) * 100}%;background:${SEV_COLOR[s]}"></i></div><b>${counts[s]}</b></div>`).join('')}
     </div>
@@ -326,8 +325,7 @@ body { font: 10pt/1.6 Inter, system-ui, sans-serif; color: #1d1d22; -webkit-prin
 .kick { margin: 0 0 10pt; font: 600 8.5pt 'JetBrains Mono', monospace; letter-spacing: 2pt; text-transform: uppercase; color: #9a9aa3; }
 .ct { margin: 0; font-size: 34pt; line-height: 1.08; font-weight: 800; letter-spacing: -1pt; color: #fff; }
 .csv { margin: 10pt 0 0; font-size: 13pt; color: #c9c9cf; }
-.crule { margin-top: 22pt; height: 2pt; display: flex; } .crule i { width: 54pt; }
-.cmeta { position: relative; margin: 34pt 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14pt 24pt; padding-top: 16pt; border-top: 1px solid #26262c; }
+.cmeta { position: relative; margin: 30pt 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14pt 24pt; padding-top: 16pt; border-top: 1px solid #26262c; }
 .cmeta dt { font: 600 7pt 'JetBrains Mono', monospace; letter-spacing: 1.2pt; text-transform: uppercase; color: #7c7c85; margin-bottom: 3pt; }
 .cmeta dd { margin: 0; font-size: 10.5pt; color: #ededf0; }
 .cfoot { position: relative; margin-top: 30pt; display: flex; justify-content: space-between; font-size: 8.5pt; color: #8a8a93; }
@@ -364,7 +362,8 @@ table.log { font-size: 7.6pt; }
 .toc li { display: flex; gap: 12pt; padding: 7pt 0; border-bottom: 1px dotted #d6d6dc; font-size: 10.5pt; }
 .toc .n { font: 600 9pt 'JetBrains Mono', monospace; color: ${accent}; min-width: 18pt; }
 .exec-top { display: grid; grid-template-columns: 52mm 1fr; gap: 14pt; margin-bottom: 16pt; break-inside: avoid; }
-.riskbox { border-radius: 6pt; padding: 14pt; background: #111114; color: #fff; display: flex; flex-direction: column; gap: 4pt; border-top: 3pt solid var(--c); }
+.riskbox { border-radius: 6pt; padding: 14pt; background: #111114; color: #fff; display: flex; flex-direction: column; gap: 4pt; }
+.riskbox b i { display: inline-block; width: 9pt; height: 9pt; border-radius: 2.5pt; background: var(--c); margin-right: 8pt; vertical-align: 2pt; }
 .riskbox span { font: 600 7pt 'JetBrains Mono', monospace; letter-spacing: 1.2pt; text-transform: uppercase; color: #a5a5ad; }
 .riskbox b { font-size: 22pt; font-weight: 800; letter-spacing: -.5pt; }
 .riskbox small { color: #a5a5ad; font-size: 8.5pt; }
@@ -382,7 +381,7 @@ ul.plain { margin: 0 0 8pt; padding-left: 14pt; } ul.plain li { margin: 2pt 0; }
 .phases li { display: flex; gap: 12pt; padding: 8pt 0; border-bottom: 1px solid #ececf0; break-inside: avoid; }
 .phases .n { flex: none; width: 18pt; height: 18pt; border-radius: 50%; background: #111114; color: #fff; display: grid; place-items: center; font: 600 8pt 'JetBrains Mono', monospace; }
 .phases p { margin: 2pt 0 0; color: #4a4a52; font-size: 9.2pt; }
-.fh { display: flex; align-items: baseline; gap: 10pt; margin: 0 0 10pt; padding-left: 10pt; border-left: 3pt solid var(--c); }
+.fh { display: flex; align-items: baseline; gap: 10pt; margin: 0 0 10pt; }
 .fh h2 { margin: 0; font-size: 16pt; font-weight: 800; letter-spacing: -.3pt; color: #111114; }
 .fcode { color: #6c6c75; font-weight: 600; }
 .fk { margin-bottom: 4pt; } .vec { font-size: 7.8pt; color: #4a4a52; word-break: break-all; }

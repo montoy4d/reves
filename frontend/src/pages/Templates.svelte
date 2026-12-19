@@ -1,10 +1,39 @@
 <script>
+  // Plantillas: biblioteca de hallazgos, comandos reutilizables y plantillas propias de Word.
   import PageHead from '../lib/PageHead.svelte';
-  import Empty from '../lib/Empty.svelte';
+  import Icon from '../lib/Icon.svelte';
+  import FindingLibrary from './templates/FindingLibrary.svelte';
+  import Commands from './templates/Commands.svelte';
+  import WordTemplates from './templates/WordTemplates.svelte';
+
+  let { tab = 'hallazgos' } = $props();
+  const TABS = [
+    { id: 'hallazgos', label: 'Hallazgos', icon: 'book' },
+    { id: 'comandos', label: 'Comandos', icon: 'terminal' },
+    { id: 'word', label: 'Plantillas de Word', icon: 'word' },
+  ];
+  let t = $derived(TABS.find((x) => x.id === tab) || TABS[0]);
 </script>
 
 <PageHead cmd="ls ~/plantillas" title="Plantillas" />
+<p class="lead">Lo que repites en cada proyecto, escrito una sola vez: hallazgos listos para el informe, tus comandos de siempre y el formato de Word de tu empresa.</p>
 
-<Empty icon="template" title="Sin plantillas todavía"
-  text="Reves no trae plantillas por defecto: aquí subirás tus propios documentos de Word para informes, propuestas y cartas, y Reves completará sus variables."
-  cmd="próximamente · plantillas e informes" />
+<nav class="tabs">
+  {#each TABS as x}
+    <a class="tb" class:on={t.id === x.id} href="#/plantillas/{x.id}">
+      <Icon name={x.icon} size={15} stroke={t.id === x.id ? '#e0343f' : 'currentColor'} />{x.label}
+    </a>
+  {/each}
+</nav>
+
+{#if t.id === 'comandos'}<Commands />
+{:else if t.id === 'word'}<WordTemplates />
+{:else}<FindingLibrary />{/if}
+
+<style>
+  .lead { margin: -14px 0 0; color: var(--tx-3); font-size: 14px; max-width: 720px; }
+  .tabs { display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(20, 20, 24, .7); border: 1px solid var(--line); align-self: flex-start; max-width: 100%; overflow-x: auto; }
+  .tb { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; color: var(--tx-3); white-space: nowrap; transition: background .15s, color .15s; }
+  .tb:hover { color: #fff; background: #18181d; }
+  .tb.on { color: #fff; font-weight: 600; background: #24242b; box-shadow: inset 0 0 0 1px #34343c; }
+</style>

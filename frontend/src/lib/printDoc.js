@@ -16,9 +16,7 @@ body { font: 10.4pt/1.62 Inter, system-ui, sans-serif; color: #1d1d22; -webkit-p
 h1.t { margin: 16pt 0 6pt; font-size: 23pt; line-height: 1.15; font-weight: 800; letter-spacing: -.5pt; color: #111114; }
 .meta { font: 8.5pt 'JetBrains Mono', monospace; color: #6c6c75; }
 .meta span + span::before { content: '·'; margin: 0 7pt; color: #c2c2c8; }
-.rule { display: flex; margin-top: 12pt; height: 2pt; }
-.rule i { width: 42pt; background: #b3262f; }
-.rule s { flex: 1; background: #e6e6ea; height: 1pt; margin-top: .5pt; }
+.rule { margin-top: 12pt; height: 1pt; background: #e6e6ea; }
 .md > :first-child { margin-top: 0; }
 .md h1 { font-size: 17pt; margin: 22pt 0 8pt; font-weight: 800; letter-spacing: -.3pt; break-after: avoid; }
 .md h2 { font-size: 13.5pt; margin: 20pt 0 7pt; padding-bottom: 4pt; border-bottom: 1px solid #e6e6ea; font-weight: 700; color: #111114; break-after: avoid; }
@@ -147,7 +145,7 @@ export function printDoc(title, html, { kind = 'Nota', meta = [] } = {}) {
   doc.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>${fontFaces()}\n${CSS.replace('__FOOT__', foot)}</style></head><body>
 <header class="hd"><div class="brand"><span class="logo">re<b>v</b>ǝs</span><span>${esc(kind)}</span></div>
-<h1 class="t">${esc(title)}</h1><div class="meta">${metaHtml}</div><div class="rule"><i></i><s></s></div></header>
+<h1 class="t">${esc(title)}</h1><div class="meta">${metaHtml}</div><div class="rule"></div></header>
 <main class="md">${html}</main></body></html>`);
   doc.close();
 

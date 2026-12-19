@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -437,6 +437,42 @@ MIGRATIONS: dict[int, str] = {
         conclusions  TEXT NOT NULL DEFAULT '',
         updated_at   TEXT NOT NULL
     )
+    """,
+    12: """
+    CREATE TABLE finding_templates (
+        id             TEXT PRIMARY KEY,
+        title          TEXT NOT NULL,
+        severity       TEXT NOT NULL DEFAULT 'media',
+        cvss_vector    TEXT NOT NULL DEFAULT '',
+        cvss_score     REAL,
+        cwe            TEXT NOT NULL DEFAULT '',
+        description    TEXT NOT NULL DEFAULT '',
+        impact         TEXT NOT NULL DEFAULT '',
+        steps          TEXT NOT NULL DEFAULT '',
+        recommendation TEXT NOT NULL DEFAULT '',
+        refs           TEXT NOT NULL DEFAULT '',
+        uses           INTEGER NOT NULL DEFAULT 0,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL
+    );
+    CREATE TABLE commands (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        tool        TEXT NOT NULL DEFAULT '',
+        command     TEXT NOT NULL,
+        category    TEXT NOT NULL DEFAULT 'general',
+        notes       TEXT NOT NULL DEFAULT '',
+        position    INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL
+    );
+    CREATE TABLE report_templates (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        file_id     TEXT NOT NULL REFERENCES files(id),
+        size        INTEGER NOT NULL DEFAULT 0,
+        created_at  TEXT NOT NULL
+    );
+    ALTER TABLE report_cfg ADD COLUMN template_id TEXT
     """,
 }
 

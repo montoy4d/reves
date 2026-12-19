@@ -187,6 +187,9 @@ def test_migration_makes_backup_first(client, vault):
     vault.close()
     con = rdb.open_db(vault.db_path, key)
     for t in (
+        "finding_templates",
+        "commands",
+        "report_templates",
         "report_cfg",
         "evidence",
         "findings",
@@ -397,6 +400,9 @@ def test_old_kinds_migrate_to_practice(client, vault):
     con.execute("UPDATE projects SET kind = 'laboratorio', practice_type = '', stage = 'ejecucion'")
     con.execute("UPDATE stage_events SET stage = 'ejecucion' WHERE stage = 'explotacion'")
     for t in (
+        "finding_templates",
+        "commands",
+        "report_templates",
         "report_cfg",
         "evidence",
         "findings",
