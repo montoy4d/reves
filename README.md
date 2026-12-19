@@ -18,7 +18,10 @@
 
 <br>
 
-<p align="center"><img src="assets/screens/hero.png" alt="Reves: proyecto de pentest e informe para el cliente" width="100%"></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/hero-dark.png">
+  <img src="assets/screens/hero-light.png" alt="Reves: proyecto de pentest e informe para el cliente" width="100%">
+</picture>
 
 Reves es una aplicación open source que corre en tu equipo y reúne todo lo de cada pentest en un solo lugar: alcance, documentos firmados, bitácora, hallazgos, evidencias, notas e informe final.
 
