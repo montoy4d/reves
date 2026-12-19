@@ -12,6 +12,8 @@
   import Tag from '../../lib/Tag.svelte';
   import Challenges from './Challenges.svelte';
   import Writeup from './Writeup.svelte';
+  import Findings from './Findings.svelte';
+  import Evidence from './Evidence.svelte';
   import CtfWriteups from './CtfWriteups.svelte';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
@@ -33,15 +35,15 @@
   let tabs = $derived.by(() => {
     if (!p) return [];
     const soon = (id, label) => ({ id, label, soon: true });
-    if (p.kind === 'cliente') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'documentos', label: 'Documentos' },
-      { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'), soon('informe', 'Informe')];
-    if (p.kind === 'bugbounty') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'reportes', label: 'Reportes' },
-      { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
-    if (p.practice_type === 'ctf') return [{ id: 'resumen', label: 'Resumen' }, { id: 'retos', label: 'Retos' }, { id: 'notas', label: 'Notas' },
-      { id: 'writeups', label: 'Write-ups' }, soon('herramientas', 'Herramientas')];
-    return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: p.practice_type === 'laboratorio' ? 'Objetivo' : 'Alcance' }, { id: 'notas', label: 'Notas' },
-      { id: 'writeup', label: 'Write-up' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
-      ...(p.practice_type === 'entorno' ? [soon('informe', 'Informe')] : [])];
+    const T = (id, label) => ({ id, label });
+    if (p.kind === 'cliente') return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('documentos', 'Documentos'), T('bitacora', 'Bitácora'),
+      T('hallazgos', 'Hallazgos'), T('evidencias', 'Evidencias'), T('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('informe', 'Informe')];
+    if (p.kind === 'bugbounty') return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('reportes', 'Reportes'), T('evidencias', 'Evidencias'),
+      T('bitacora', 'Bitácora'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+    if (p.practice_type === 'ctf') return [T('resumen', 'Resumen'), T('retos', 'Retos'), T('writeups', 'Write-ups'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+    if (p.practice_type === 'laboratorio') return [T('resumen', 'Resumen'), T('alcance', 'Objetivo'), T('writeup', 'Write-up'), T('notas', 'Notas'), soon('herramientas', 'Herramientas')];
+    return [T('resumen', 'Resumen'), T('alcance', 'Alcance'), T('hallazgos', 'Hallazgos'), T('evidencias', 'Evidencias'), T('writeup', 'Write-up'),
+      T('notas', 'Notas'), soon('herramientas', 'Herramientas'), soon('informe', 'Informe')];
   });
   let k = $derived(p ? kindOf(p) : null);
 
@@ -93,6 +95,8 @@
 
   {#if tab === 'alcance' && p.practice_type !== 'ctf'}<Scope project={p} onchange={load} />
   {:else if tab === 'retos' && p.practice_type === 'ctf'}<Challenges project={p} />
+  {:else if tab === 'hallazgos' && (p.kind === 'cliente' || p.practice_type === 'entorno')}<Findings project={p} />
+  {:else if tab === 'evidencias' && (p.kind !== 'practica' || p.practice_type === 'entorno')}<Evidence project={p} />
   {:else if tab === 'writeups' && p.practice_type === 'ctf'}<CtfWriteups project={p} />
   {:else if tab === 'writeup' && p.kind === 'practica' && p.practice_type !== 'ctf'}<Writeup project={p} />
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />

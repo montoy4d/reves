@@ -307,14 +307,34 @@ def update(vault: "Vault", pid: str, data: dict) -> dict:
 def delete(vault: "Vault", pid: str) -> None:
     with vault.conn() as con:
         _get_row(con, pid)
+        # Todos los archivos cifrados del proyecto: documentos, imágenes de notas,
+        # archivos de retos y evidencias.
         file_ids = [
             r[0]
             for r in con.execute(
-                "SELECT file_id FROM documents WHERE project_id = ? AND file_id IS NOT NULL", (pid,)
+                "SELECT file_id FROM documents WHERE project_id = ? AND file_id IS NOT NULL "
+                "UNION SELECT a.file_id FROM note_assets a JOIN notes n ON n.id = a.note_id "
+                "WHERE n.project_id = ? "
+                "UNION SELECT f.file_id FROM challenge_files f JOIN challenges c "
+                "ON c.id = f.challenge_id WHERE c.project_id = ? AND f.file_id IS NOT NULL "
+                "UNION SELECT file_id FROM evidence WHERE project_id = ?",
+                (pid, pid, pid, pid),
             )
         ]
         con.execute("BEGIN")
         try:
+            for t in ("evidence", "findings"):
+                con.execute(f"DELETE FROM {t} WHERE project_id = ?", (pid,))  # noqa: S608
+            con.execute(
+                "DELETE FROM note_assets WHERE note_id IN "
+                "(SELECT id FROM notes WHERE project_id = ?)",
+                (pid,),
+            )
+            con.execute(
+                "DELETE FROM challenge_files WHERE challenge_id IN "
+                "(SELECT id FROM challenges WHERE project_id = ?)",
+                (pid,),
+            )
             con.execute("DELETE FROM projects WHERE id = ?", (pid,))
             for fid in file_ids:
                 con.execute("DELETE FROM files WHERE id = ?", (fid,))

@@ -360,7 +360,9 @@ def notes_router(session) -> APIRouter:
     @r.get("/files/{fid}")
     def inline_file(fid: str, v: Vault = Depends(session)):
         # Solo imágenes insertadas en notas se muestran en línea; nunca SVG ni HTML.
-        if not notes.is_inline_asset(v, fid):
+        from reves import findings
+
+        if not notes.is_inline_asset(v, fid) and not findings.is_inline_evidence(v, fid):
             raise projects.ProjectError("Archivo no encontrado.", 404)
         meta = files.get_meta(v, fid)
         if meta["mime"] not in notes.IMAGE_MIMES:
@@ -525,5 +527,106 @@ def practice_router(session) -> APIRouter:
     def del_file(pid: str, cid: str, xid: str, v: Vault = Depends(session)):
         practice.delete_file(v, pid, cid, xid)
         return {"ok": True}
+
+    return r
+
+
+class FindingIn(BaseModel):
+    title: str | None = None
+    severity: str | None = None
+    cvss_vector: str | None = None
+    cwe: str | None = None
+    asset: str | None = None
+    status: str | None = None
+    description: str | None = None
+    impact: str | None = None
+    steps: str | None = None
+    recommendation: str | None = None
+    refs: str | None = None
+    retest_note: str | None = None
+    retest_at: str | None = None
+
+
+class EvidenceIn(BaseModel):
+    caption: str | None = None
+    finding_id: str | None = None
+    report_id: str | None = None
+    log_entry_id: str | None = None
+
+
+def findings_router(session) -> APIRouter:
+    from reves import findings
+
+    r = APIRouter(prefix="/api/projects/{pid}")
+
+    @r.get("/findings")
+    def list_f(pid: str, v: Vault = Depends(session)):
+        return findings.list_findings(v, pid)
+
+    @r.post("/findings")
+    def add_f(pid: str, body: FindingIn, v: Vault = Depends(session)):
+        return findings.save_finding(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.patch("/findings/{fid}")
+    def edit_f(pid: str, fid: str, body: FindingIn, v: Vault = Depends(session)):
+        return findings.save_finding(v, pid, body.model_dump(exclude_unset=True), fid)
+
+    @r.delete("/findings/{fid}")
+    def del_f(pid: str, fid: str, v: Vault = Depends(session)):
+        findings.delete_finding(v, pid, fid)
+        return {"ok": True}
+
+    @r.get("/evidence")
+    def list_e(pid: str, v: Vault = Depends(session)):
+        return {"items": findings.list_evidence(v, pid)}
+
+    @r.post("/evidence")
+    async def add_e(
+        pid: str,
+        request: Request,
+        name: str = Query(..., max_length=255),
+        finding_id: str | None = None,
+        report_id: str | None = None,
+        log_entry_id: str | None = None,
+        v: Vault = Depends(session),
+    ):
+        links = {
+            k: val
+            for k, val in (
+                ("finding_id", finding_id),
+                ("report_id", report_id),
+                ("log_entry_id", log_entry_id),
+            )
+            if val
+        }
+        return await findings.add_evidence(v, pid, name, request.stream(), links)
+
+    @r.patch("/evidence/{eid}")
+    def edit_e(pid: str, eid: str, body: EvidenceIn, v: Vault = Depends(session)):
+        return findings.update_evidence(v, pid, eid, body.model_dump(exclude_unset=True))
+
+    @r.delete("/evidence/{eid}")
+    def del_e(pid: str, eid: str, v: Vault = Depends(session)):
+        findings.delete_evidence(v, pid, eid)
+        return {"ok": True}
+
+    @r.get("/evidence/{eid}/file")
+    def get_e(pid: str, eid: str, v: Vault = Depends(session)):
+        e = findings.evidence_file(v, pid, eid)
+        stream = files.read_stream(v, e["file_id"])
+        first = next(stream, b"")
+
+        def body():
+            yield first
+            yield from stream
+
+        return StreamingResponse(
+            body(),
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(e['name'])}",
+                "Content-Length": str(e["size"]),
+            },
+        )
 
     return r

@@ -102,3 +102,11 @@ export function money(map) {
     new Intl.NumberFormat('es', { style: 'currency', currency: c, maximumFractionDigits: v % 1 ? 2 : 0 }).format(v));
   return parts.length ? parts.join(' · ') : '—';
 }
+
+export const FINDING_STATUS = {
+  abierto: { label: 'Abierto', color: '#c0767c' },
+  corregido: { label: 'Corregido', color: '#bea27a' },
+  verificado: { label: 'Verificado', color: '#77a88d' },
+  aceptado: { label: 'Riesgo aceptado', color: '#9b8fbf' },
+  falso_positivo: { label: 'Falso positivo', color: '#8d8d96' },
+};

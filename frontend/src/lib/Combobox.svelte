@@ -1,7 +1,10 @@
 <script>
   // Campo de texto libre con sugerencias, con el estilo de Reves (reemplaza a <datalist>).
   import { tick } from 'svelte';
-  let { value = $bindable(''), options = [], placeholder = '', id = undefined, size = 'md', label = undefined, mono = false, footer = null } = $props();
+  let { value = $bindable(''), options = [], placeholder = '', id = undefined, size = 'md', label = undefined, mono = false, footer = null, oncommit = null } = $props();
+  // oncommit: se llama al salir del campo o al elegir una sugerencia (para guardar solo).
+  let committed = value;
+  function commit() { if (oncommit && value !== committed) { committed = value; oncommit(value); } }
   let open = $state(false);
   let input = $state();
   let list = $state();
@@ -15,7 +18,7 @@
     active = -1;
     open = true;
   }
-  function pick(o) { value = o; open = false; }
+  function pick(o) { value = o; open = false; commit(); }
   async function key(e) {
     if (!open && e.key === 'ArrowDown') { show(); return; }
     if (!open) return;
@@ -32,7 +35,7 @@
 <svelte:window onpointerdown={outside} onresize={() => (open = false)} onscrollcapture={(e) => open && !list?.contains(e.target) && (open = false)} />
 
 <input bind:this={input} {id} class="input {size}" class:mono bind:value {placeholder} aria-label={label} autocomplete="off"
-  onfocus={show} oninput={() => !open && show()} onkeydown={key} role="combobox" aria-expanded={open && (shown.length > 0 || !!footer)} aria-autocomplete="list" />
+  onfocus={() => { committed = value; show(); }} onblur={commit} oninput={() => !open && show()} onkeydown={key} role="combobox" aria-expanded={open && (shown.length > 0 || !!footer)} aria-autocomplete="list" />
 
 {#if open && (shown.length || footer)}
   <div bind:this={list} class="pop" style="left:{pos.left}px;top:{pos.top}px;width:{pos.width}px" role="listbox">

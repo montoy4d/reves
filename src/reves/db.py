@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -386,6 +386,44 @@ MIGRATIONS: dict[int, str] = {
     9: """
     ALTER TABLE notes ADD COLUMN challenge_id TEXT REFERENCES challenges(id) ON DELETE CASCADE;
     ALTER TABLE bb_reports ADD COLUMN body TEXT NOT NULL DEFAULT ''
+    """,
+    10: """
+    CREATE TABLE findings (
+        id             TEXT PRIMARY KEY,
+        project_id     TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        num            INTEGER NOT NULL,
+        title          TEXT NOT NULL,
+        severity       TEXT NOT NULL DEFAULT 'media',
+        cvss_vector    TEXT NOT NULL DEFAULT '',
+        cvss_score     REAL,
+        cwe            TEXT NOT NULL DEFAULT '',
+        asset          TEXT NOT NULL DEFAULT '',
+        status         TEXT NOT NULL DEFAULT 'abierto',
+        description    TEXT NOT NULL DEFAULT '',
+        impact         TEXT NOT NULL DEFAULT '',
+        steps          TEXT NOT NULL DEFAULT '',
+        recommendation TEXT NOT NULL DEFAULT '',
+        refs           TEXT NOT NULL DEFAULT '',
+        retest_note    TEXT NOT NULL DEFAULT '',
+        retest_at      TEXT,
+        created_at     TEXT NOT NULL,
+        updated_at     TEXT NOT NULL
+    );
+    CREATE INDEX ix_findings_project ON findings(project_id);
+    CREATE TABLE evidence (
+        id           TEXT PRIMARY KEY,
+        project_id   TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        file_id      TEXT NOT NULL REFERENCES files(id),
+        name         TEXT NOT NULL,
+        mime         TEXT NOT NULL DEFAULT '',
+        size         INTEGER NOT NULL DEFAULT 0,
+        caption      TEXT NOT NULL DEFAULT '',
+        finding_id   TEXT REFERENCES findings(id) ON DELETE SET NULL,
+        report_id    TEXT REFERENCES bb_reports(id) ON DELETE SET NULL,
+        log_entry_id TEXT REFERENCES log_entries(id) ON DELETE SET NULL,
+        created_at   TEXT NOT NULL
+    );
+    CREATE INDEX ix_evidence_project ON evidence(project_id)
     """,
 }
 
