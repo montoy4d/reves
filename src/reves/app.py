@@ -184,6 +184,7 @@ def create_app(
     app.include_router(api_projects.logbook_router(session))
     app.include_router(api_projects.practice_router(session))
     app.include_router(api_projects.findings_router(session))
+    app.include_router(api_projects.report_router(session))
 
     # --- bóveda ------------------------------------------------------------
     @app.get("/api/health")

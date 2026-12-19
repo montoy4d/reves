@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -424,6 +424,19 @@ MIGRATIONS: dict[int, str] = {
         created_at   TEXT NOT NULL
     );
     CREATE INDEX ix_evidence_project ON evidence(project_id)
+    """,
+    11: """
+    CREATE TABLE report_cfg (
+        project_id   TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+        lang         TEXT NOT NULL DEFAULT 'es',
+        kind         TEXT NOT NULL DEFAULT 'inicial',
+        version      TEXT NOT NULL DEFAULT '1.0',
+        report_date  TEXT,
+        sections     TEXT NOT NULL DEFAULT '',
+        exec_summary TEXT NOT NULL DEFAULT '',
+        conclusions  TEXT NOT NULL DEFAULT '',
+        updated_at   TEXT NOT NULL
+    )
     """,
 }
 

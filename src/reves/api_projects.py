@@ -360,9 +360,13 @@ def notes_router(session) -> APIRouter:
     @r.get("/files/{fid}")
     def inline_file(fid: str, v: Vault = Depends(session)):
         # Solo imágenes insertadas en notas se muestran en línea; nunca SVG ni HTML.
-        from reves import findings
+        from reves import findings, report
 
-        if not notes.is_inline_asset(v, fid) and not findings.is_inline_evidence(v, fid):
+        if not (
+            notes.is_inline_asset(v, fid)
+            or findings.is_inline_evidence(v, fid)
+            or report.is_logo(v, fid)
+        ):
             raise projects.ProjectError("Archivo no encontrado.", 404)
         meta = files.get_meta(v, fid)
         if meta["mime"] not in notes.IMAGE_MIMES:
@@ -628,5 +632,62 @@ def findings_router(session) -> APIRouter:
                 "Content-Length": str(e["size"]),
             },
         )
+
+    return r
+
+
+class BrandIn(BaseModel):
+    name: str | None = None
+    role: str | None = None
+    company: str | None = None
+    email: str | None = None
+    web: str | None = None
+    color: str | None = None
+
+
+class ReportCfgIn(BaseModel):
+    lang: str | None = None
+    kind: str | None = None
+    version: str | None = None
+    report_date: str | None = None
+    sections: list[str] | None = None
+    exec_summary: str | None = None
+    conclusions: str | None = None
+
+
+def report_router(session) -> APIRouter:
+    from reves import report
+
+    r = APIRouter(prefix="/api")
+
+    @r.get("/brand")
+    def brand(v: Vault = Depends(session)):
+        return report.get_brand(v)
+
+    @r.put("/brand")
+    def put_brand(body: BrandIn, v: Vault = Depends(session)):
+        return report.set_brand(v, body.model_dump(exclude_unset=True))
+
+    @r.post("/brand/logo")
+    async def logo(
+        request: Request, name: str = Query(..., max_length=255), v: Vault = Depends(session)
+    ):
+        return await report.set_logo(v, name, request.stream())
+
+    @r.delete("/brand/logo")
+    def del_logo(v: Vault = Depends(session)):
+        return report.delete_logo(v)
+
+    @r.get("/projects/{pid}/report")
+    def cfg(pid: str, v: Vault = Depends(session)):
+        return report.get_cfg(v, pid)
+
+    @r.put("/projects/{pid}/report")
+    def put_cfg(pid: str, body: ReportCfgIn, v: Vault = Depends(session)):
+        return report.set_cfg(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.get("/projects/{pid}/report/data")
+    def data(pid: str, v: Vault = Depends(session)):
+        return report.data(v, pid)
 
     return r
