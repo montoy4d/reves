@@ -35,6 +35,35 @@
   --sans: 'Inter', system-ui, sans-serif;
   color-scheme: dark;
 }
+:root[data-theme='dim'] {
+  --bg: #222328;
+  --bg-2: #26272c;
+  --sunk: #1f2024;
+  --card: #2a2b31;
+  --hover: #2f3036;
+  --card-2: #313238;
+  --raise: #36373e;
+  --on: #3b3c44;
+  --line: #393a41;
+  --line-2: #45464e;
+  --line-3: #56575f;
+  --hi: #ffffff;
+  --tx: #ededf0;
+  --tx-1: #d2d2d8;
+  --tx-2: #b3b3bb;
+  --tx-3: #9c9ca5;
+  --tx-4: #85858e;
+  --tx-5: #65656e;
+  --tint: #3a2a2e;
+  --tint-line: #5c3a41;
+  --glass: rgba(42, 43, 49, .85);
+  --shade: rgba(0, 0, 0, .5);
+  --side: rgba(34, 35, 40, .92);
+  --dot: rgba(255, 255, 255, .06);
+  --vig: rgba(0, 0, 0, .2);
+  --glow: .55;
+  color-scheme: dark;
+}
 :root[data-theme='light'] {
   --bg: #f3f3f5;
   --bg-2: #ececef;

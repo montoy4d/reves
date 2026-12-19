@@ -63,6 +63,7 @@
         <div class="field"><span class="lb">Tema</span>
           <div class="seg" role="radiogroup" aria-label="Tema">
             <button type="button" class:on={prefs.theme === 'dark'} onclick={() => setTheme('dark')}>Oscuro</button>
+            <button type="button" class:on={prefs.theme === 'dim'} onclick={() => setTheme('dim')}>Gris</button>
             <button type="button" class:on={prefs.theme === 'light'} onclick={() => setTheme('light')}>Claro</button>
           </div></div>
       </div>

@@ -14,6 +14,10 @@
   let reason = $state('');
   let offline = $state(false);
   let route = $state(parseHash());
+  // La creación de la bóveda sigue en pantalla hasta confirmar la clave de recuperación,
+  // aunque el servidor ya la marque como desbloqueada.
+  let settingUp = $state(false);
+  $effect(() => { if (status?.state === 'none') settingUp = true; });
 
   function parseHash() {
     return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -75,8 +79,8 @@
   <div class="center"><Brand size={44} /><p>No hay conexión con Reves. Revisa que siga abierto en la terminal.</p></div>
 {:else if !status}
   <div class="center"><Brand size={44} /></div>
-{:else if status.state === 'none'}
-  <Setup ondone={done} />
+{:else if status.state === 'none' || settingUp}
+  <Setup ondone={(st) => { settingUp = false; done(st); }} />
 {:else if view === 'recover'}
   <Recover ondone={done} onback={() => (view = null)} />
 {:else if status.state === 'pin_locked' && view !== 'password'}

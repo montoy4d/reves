@@ -94,7 +94,8 @@
   .bottom { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
   .acts { display: flex; gap: 8px; }
   .acts .lock { flex: 1; min-width: 0; }
-  .min .acts { flex-direction: column; }
+  .min .acts { flex-direction: column; align-items: center; }
+  .min .acts .lock { flex: none; width: 40px; height: 40px; }
   .lock { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; background: none; border: 1px solid var(--on); border-radius: 8px;
     font-size: 13px; color: var(--tx-1); cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s; }
   .lock :global(svg) { flex: none; }

@@ -11,6 +11,7 @@
 
   const KEY = 'reves.tour';
   let rect = $state(null);
+  let missing = $state(false);
   let card = $state(null);
   let cardH = $state(220);
   let vw = $state(window.innerWidth);
@@ -52,6 +53,7 @@
     if (!s) return;
     const my = ++seq;
     rect = null;
+    missing = false;
     if (s.route && location.hash !== '#' + s.route) location.hash = '#' + s.route;
     if (!s.target || s.center) return;
     let tries = 0;
@@ -62,6 +64,7 @@
         el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         setTimeout(() => { if (my === seq) rect = el.getBoundingClientRect(); }, 180);
       } else if (++tries < 40) setTimeout(find, 50);
+      else if (my === seq) missing = true;
     };
     find();
   });
@@ -129,6 +132,9 @@
     </div>
     <h3 id="tip-t">{step.title}</h3>
     <p>{step.text}</p>
+    {#if missing}
+      <div class="miss"><Icon name="info" size={14} /><span>Esta parte aparece cuando creas un proyecto que la use. Después, abre de nuevo el recorrido con el botón de ayuda (?) del panel para verla en acción.</span></div>
+    {/if}
     <div class="bar"><i style="width:{((tour.i + 1) / tour.steps.length) * 100}%"></i></div>
     <div class="tf">
       {#if tour.i > 0}<button class="btn ghost sm" onclick={back}><Icon name="chevl" size={14} />Atrás</button>{:else}<span></span>{/if}
@@ -166,6 +172,8 @@
   .x:hover { color: var(--hi); border-color: var(--line-2); }
   .tip h3 { margin: 0; font-size: 17px; }
   .tip p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--tx-2); }
+  .miss { display: flex; gap: 9px; align-items: flex-start; margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--tint); border: 1px solid var(--tint-line); font-size: 12.5px; line-height: 1.5; color: var(--tx-1); }
+  .miss :global(svg) { flex: none; margin-top: 2px; color: var(--red); }
   .bar { height: 3px; border-radius: 3px; background: var(--raise); overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; background: var(--red); transition: width .25s ease; }
   .tf { display: flex; justify-content: space-between; margin-top: 6px; }

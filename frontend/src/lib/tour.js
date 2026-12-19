@@ -10,7 +10,7 @@ export const TOURS = [
   { id: 'practica', icon: 'flask', label: 'Práctica', text: 'Laboratorios, CTF y tu propio entorno.' },
 ];
 
-const tab = (id, t) => (id ? { route: `/proyectos/${id}/${t}`, target: `[data-tour="tab-${t}"]` } : {});
+const tab = (id, t) => (id ? { route: `/proyectos/${id}/${t}`, target: `[data-tour="tab-${t}"]` } : { route: '/proyectos', target: `[data-tour="tab-${t}"]` });
 
 function basico() {
   return [
@@ -28,7 +28,7 @@ function basico() {
 function cliente(id) {
   return [
     { title: 'Pentest a clientes', text: id ? 'Vamos a recorrer uno de tus proyectos de cliente, pestaña por pestaña.' : 'Cuando crees un proyecto de cliente, tendrá estas pestañas. Te explico cada una.', center: true },
-    { ...(id ? { route: `/proyectos/${id}/resumen`, target: '[data-tour="stages"]' } : {}), title: 'Etapas', text: 'De contacto a cierre. Reves no te deja pasar a Ejecución sin los documentos obligatorios firmados, y registra la fecha de cada etapa.' },
+    { ...(id ? { route: `/proyectos/${id}/resumen`, target: '[data-tour="stages"]' } : { route: '/proyectos', target: '[data-tour="stages"]' }), title: 'Etapas', text: 'De contacto a cierre. Reves no te deja pasar a Ejecución sin los documentos obligatorios firmados, y registra la fecha de cada etapa.' },
     { ...tab(id, 'alcance'), title: 'Alcance', text: 'Activos dentro y fuera del alcance, con su tipo y entorno, más las condiciones de la prueba: ventanas horarias y lo que no está permitido.' },
     { ...tab(id, 'documentos'), title: 'Documentos', text: 'NDA, propuesta, alcance y autorización, cifrados y con su vigencia. Reves te avisa antes de que venzan.' },
     { ...tab(id, 'bitacora'), title: 'Bitácora', text: 'Fecha, hora, IP de origen, objetivo y actividad de cada prueba. Es tu respaldo ante el cliente y te avisa si un objetivo está fuera del alcance.' },
@@ -42,7 +42,7 @@ function cliente(id) {
 function bugbounty(id) {
   return [
     { title: 'Bug bounty', text: id ? 'Recorramos uno de tus programas de bug bounty.' : 'Cuando crees un programa de bug bounty, tendrá estas pestañas.', center: true },
-    { ...(id ? { route: `/proyectos/${id}/resumen`, target: '[data-tour="stages"]' } : {}), title: 'Avance del programa', text: 'Reconocimiento, pruebas, reportes y cierre, con la plataforma, el tipo de programa y tus resultados.' },
+    { ...(id ? { route: `/proyectos/${id}/resumen`, target: '[data-tour="stages"]' } : { route: '/proyectos', target: '[data-tour="stages"]' }), title: 'Avance del programa', text: 'Reconocimiento, pruebas, reportes y cierre, con la plataforma, el tipo de programa y tus resultados.' },
     { ...tab(id, 'alcance'), title: 'Alcance del programa', text: 'Lo que el programa permite probar y lo que excluye. Te sirve para no salirte del alcance.' },
     { ...tab(id, 'reportes'), title: 'Reportes', text: 'Cada reporte enviado con su severidad, su estado en la plataforma y su recompensa. Redáctalo en Markdown y cópialo a HackerOne, Bugcrowd o Intigriti.' },
     { ...tab(id, 'evidencias'), title: 'Evidencias', text: 'Capturas, videos y archivos de prueba, cifrados y vinculados a cada reporte.' },

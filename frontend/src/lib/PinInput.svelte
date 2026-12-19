@@ -48,9 +48,13 @@
     <input
       bind:this={boxes[i]}
       class:filled={d}
-      type="password"
+      type="text"
       inputmode="numeric"
-      autocomplete="off"
+      autocomplete="one-time-code"
+      name="reves-pin-{i}"
+      data-lpignore="true"
+      data-1p-ignore
+      spellcheck="false"
       maxlength="6"
       value={d}
       aria-label="{label}, dígito {i + 1}"
@@ -65,6 +69,7 @@
 <style>
   .pin { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
   input {
+    -webkit-text-security: disc;
     height: 58px; width: 100%; text-align: center;
     background: var(--bg); border: 1px solid var(--line-2); border-radius: 12px;
     font-family: var(--mono); font-size: 22px; color: var(--tx);

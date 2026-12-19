@@ -5,6 +5,7 @@ const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 export const prefs = $state({ theme: read('reves.theme', 'dark'), lang: read('reves.lang', 'es') });
 export const THEMES = [
   { id: 'dark', label: 'Oscuro', icon: 'moon' },
+  { id: 'dim', label: 'Gris', icon: 'contrast' },
   { id: 'light', label: 'Claro', icon: 'sun' },
 ];
 export const LANGS = [
@@ -17,7 +18,7 @@ export const LANGS = [
 export function applyTheme() {
   document.documentElement.dataset.theme = prefs.theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = prefs.theme === 'light' ? '#f3f3f5' : '#0d0d10';
+  if (meta) meta.content = { light: '#f3f3f5', dim: '#222328' }[prefs.theme] || '#0d0d10';
 }
 export function setTheme(t) { prefs.theme = t; write('reves.theme', t); applyTheme(); }
 // Cambiar el idioma recarga la vista: la sesión de la bóveda sigue abierta.

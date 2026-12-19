@@ -1,28 +1,43 @@
 <script>
-  // Acceso rápido junto a Bloquear: un botón cambia el tema y otro abre el idioma.
+  // Acceso rápido junto a Bloquear: un botón abre el tema y otro el idioma.
   import Icon from './Icon.svelte';
-  import { prefs, LANGS, setTheme, setLang } from './prefs.svelte.js';
+  import { prefs, THEMES, LANGS, setTheme, setLang } from './prefs.svelte.js';
 
   let { collapsed = false } = $props();
-  let open = $state(false);
-  let dark = $derived(prefs.theme !== 'light');
+  let open = $state('');
+  let cur = $derived(THEMES.find((t) => t.id === prefs.theme) || THEMES[0]);
 </script>
 
-<svelte:window onclick={(e) => { if (open && !e.target.closest('.qp')) open = false; }} onkeydown={(e) => { if (open && e.key === 'Escape') open = false; }} />
+<svelte:window onclick={(e) => { if (open && !e.target.closest('.qp')) open = ''; }} onkeydown={(e) => { if (open && e.key === 'Escape') open = ''; }} />
 
-<button class="qb" onclick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'} title={dark ? 'Tema claro' : 'Tema oscuro'}>
-  <Icon name={dark ? 'sun' : 'moon'} size={15} />
-</button>
 <div class="qp">
-  <button class="qb lang mono" class:on={open} onclick={() => (open = !open)} aria-label="Idioma" aria-expanded={open} title="Idioma">{prefs.lang}</button>
-  {#if open}
+  <button class="qb" class:on={open === 'theme'} onclick={() => (open = open === 'theme' ? '' : 'theme')} aria-label="Tema" aria-expanded={open === 'theme'} title="Tema">
+    <Icon name={cur.icon} size={15} />
+  </button>
+  {#if open === 'theme'}
+    <div class="pop card" class:side={collapsed} role="dialog" aria-label="Tema">
+      <p class="cap">Tema</p>
+      <div class="langs" role="radiogroup" aria-label="Tema">
+        {#each THEMES as t}
+          <button role="radio" aria-checked={prefs.theme === t.id} class:on={prefs.theme === t.id} onclick={() => setTheme(t.id)}>
+            <Icon name={t.icon} size={14} />{t.label}
+            {#if prefs.theme === t.id}<span class="ck"><Icon name="check" size={14} stroke="var(--red)" /></span>{/if}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+</div>
+<div class="qp">
+  <button class="qb lang mono" class:on={open === 'lang'} onclick={() => (open = open === 'lang' ? '' : 'lang')} aria-label="Idioma" aria-expanded={open === 'lang'} title="Idioma">{prefs.lang}</button>
+  {#if open === 'lang'}
     <div class="pop card" class:side={collapsed} role="dialog" aria-label="Idioma">
       <p class="cap">Idioma</p>
       <div class="langs" role="radiogroup" aria-label="Idioma">
         {#each LANGS as l}
           <button role="radio" aria-checked={prefs.lang === l.id} class:on={prefs.lang === l.id} disabled={!l.ready} onclick={() => setLang(l.id)}>
             <span class="code mono">{l.id}</span>{l.label}
-            {#if !l.ready}<small>pronto</small>{:else if prefs.lang === l.id}<Icon name="check" size={14} stroke="var(--red)" />{/if}
+            {#if !l.ready}<small>pronto</small>{:else if prefs.lang === l.id}<span class="ck"><Icon name="check" size={14} stroke="var(--red)" /></span>{/if}
           </button>
         {/each}
       </div>
@@ -44,7 +59,8 @@
   .langs button.on { background: var(--raise); border-color: var(--line-2); color: var(--hi); font-weight: 600; }
   .langs button:disabled { color: var(--tx-4); cursor: default; }
   .code { width: 22px; font-size: 11px; text-transform: uppercase; color: var(--tx-4); }
-  .langs small, .langs :global(svg) { margin-left: auto; }
+  .langs small, .langs .ck { margin-left: auto; }
+  .langs .ck { display: inline-flex; }
   .langs small { font-size: 10.5px; color: var(--tx-5); font-family: var(--mono); }
   @keyframes pop { from { opacity: 0; transform: translateY(4px); } }
 </style>
