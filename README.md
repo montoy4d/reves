@@ -18,7 +18,7 @@
 
 <br>
 
-<p align="center"><img src="assets/screens/findings.png" alt="Hallazgos de un pentest en Reves" width="100%"></p>
+<p align="center"><img src="assets/screens/hero.png" alt="Reves: proyecto de pentest e informe para el cliente" width="100%"></p>
 
 Reves es una aplicación open source que corre en tu equipo y reúne todo lo de cada pentest en un solo lugar: alcance, documentos firmados, bitácora, hallazgos, evidencias, notas e informe final.
 
@@ -33,7 +33,7 @@ Reves es una aplicación open source que corre en tu equipo y reúne todo lo de 
 Cada proyecto de cliente avanza por etapas: contacto, propuesta, documentos, ejecución, informe, re-test y cierre. Reves no te deja pasar a Ejecución sin el NDA, el alcance y la autorización firmados. La bitácora registra fecha, hora, IP de origen y actividad de cada prueba, y te avisa si un objetivo está fuera del alcance.
 
 <p align="center">
-  <img src="assets/screens/summary.png" alt="Etapas del proyecto" width="49%">
+  <img src="assets/screens/projects.png" alt="Proyectos y próximas fechas" width="49%">
   <img src="assets/screens/logbook.png" alt="Bitácora de actividades" width="49%">
 </p>
 
@@ -42,8 +42,8 @@ Cada proyecto de cliente avanza por etapas: contacto, propuesta, documentos, eje
 Calcula el puntaje con la calculadora de CVSS 4.0, basada en la oficial de FIRST, documenta pasos, impacto y recomendación, y adjunta las evidencias. Cada captura queda cifrada y vinculada al hallazgo y a la entrada de la bitácora donde la obtuviste. ¿Lo encuentras en cada pentest? Guárdalo en tu biblioteca y reúsalo en un clic.
 
 <p align="center">
+  <img src="assets/screens/findings.png" alt="Detalle de un hallazgo" width="49%">
   <img src="assets/screens/cvss.png" alt="Calculadora CVSS 4.0" width="49%">
-  <img src="assets/screens/projects.png" alt="Proyectos y próximas fechas" width="49%">
 </p>
 
 ## Un informe listo para el cliente
@@ -111,8 +111,9 @@ Opciones útiles: `--port 7341` cambia el puerto, `--data-dir RUTA` usa otra car
 
 ¿Encontraste una vulnerabilidad? Repórtala de forma privada siguiendo [SECURITY.md](SECURITY.md).
 
-> [!IMPORTANT]
-> Reves organiza pruebas de seguridad **autorizadas**. Prueba solo sistemas para los que tengas permiso por escrito.
+## Uso responsable
+
+Reves organiza pruebas de seguridad **autorizadas**. Prueba solo sistemas para los que tengas permiso por escrito.
 
 ## Desarrollo
 
@@ -129,7 +130,7 @@ El backend usa FastAPI y la interfaz está hecha en Svelte, dentro de `frontend/
 
 Código bajo [licencia MIT](LICENSE). El nombre «Reves» y su logotipo son marca de Montoy4d ([TRADEMARK.md](TRADEMARK.md)). Componentes de terceros en [THIRD_PARTY.md](THIRD_PARTY.md).
 
-<br>
+---
 
 <div align="center">
 <sub>Creado por <b>Adrián Montoya</b> · <a href="https://montoy4d.com">montoy4d.com</a></sub>
