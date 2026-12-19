@@ -1,4 +1,5 @@
 <script>
+  import { prefs, setTheme, setLang } from '../lib/prefs.svelte.js';
   import AuthLayout from '../lib/AuthLayout.svelte';
   import PasswordInput from '../lib/PasswordInput.svelte';
   import Strength from '../lib/Strength.svelte';
@@ -53,6 +54,18 @@
         <h1>Crea tu bóveda</h1>
         <p>Todo lo que guardes en Reves se cifra con esta contraseña. No se guarda en ningún lugar: si la olvidas, solo la clave de recuperación te devuelve el acceso.</p>
       </div>
+      <div class="prefs">
+        <div class="field"><span class="lb">Idioma</span>
+          <div class="seg" role="radiogroup" aria-label="Idioma">
+            <button type="button" class:on={prefs.lang === 'es'} onclick={() => setLang('es')}>Español</button>
+            <button type="button" class:on={prefs.lang === 'en'} onclick={() => setLang('en')}>English</button>
+          </div></div>
+        <div class="field"><span class="lb">Tema</span>
+          <div class="seg" role="radiogroup" aria-label="Tema">
+            <button type="button" class:on={prefs.theme === 'dark'} onclick={() => setTheme('dark')}>Oscuro</button>
+            <button type="button" class:on={prefs.theme === 'light'} onclick={() => setTheme('light')}>Claro</button>
+          </div></div>
+      </div>
       <PasswordInput id="pw" label="Contraseña maestra" bind:value={pw} autocomplete="new-password" autofocus />
       <Strength password={pw} />
       <PasswordInput id="pw2" label="Repite la contraseña" bind:value={pw2} autocomplete="new-password" />
@@ -105,4 +118,10 @@
   .row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
   .spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: r .8s linear infinite; }
   @keyframes r { to { transform: rotate(360deg); } }
+  .prefs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prefs .lb { font-size: 13px; font-weight: 600; color: var(--tx-1); }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); height: 42px; }
+  .seg button { flex: 1; border: 0; border-radius: 7px; background: none; color: var(--tx-3); font-size: 13px; cursor: pointer; }
+  .seg button:hover { color: var(--hi); }
+  .seg button.on { background: var(--on); color: var(--hi); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-3); }
 </style>
