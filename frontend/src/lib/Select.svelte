@@ -2,6 +2,7 @@
   // Lista de opciones con el estilo de Reves (reemplaza al <select> del sistema).
   // options: [{ value, label, color?, hint? }]
   import { tick } from 'svelte';
+  import Glyph from './Glyph.svelte';
   let {
     value = $bindable(), options = [], placeholder = 'Elegir…', size = 'md', id = undefined,
     label = undefined, disabled = false, onchange = () => {}, variant = 'input', empty = 'Sin opciones',
@@ -69,7 +70,7 @@
   onclick={() => (open ? hide() : show())} onkeydown={keyBtn}
   style={variant === 'pill' && current?.color ? `color:${current.color};background:${current.bg || current.color + '1f'}` : ''}
 >
-  {#if current?.color && variant !== 'pill'}<i class="sw" style="background:{current.color}"></i>{/if}
+  {#if current?.icon}<Glyph name={current.icon} size={15} color={current.color} />{:else if current?.color && variant !== 'pill'}<i class="sw" style="background:{current.color}"></i>{/if}
   <span class="val" class:ph={!current}>{current ? current.label : placeholder}</span>
   <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
 </button>
@@ -85,7 +86,7 @@
           class="opt" role="option" aria-selected={o.value === value} data-active={i === active}
           onpointerenter={() => (active = i)} onclick={() => pick(o)} onkeydown={() => {}} tabindex="-1"
         >
-          {#if o.color}<i class="sw" style="background:{o.color}"></i>{/if}
+          {#if o.icon}<Glyph name={o.icon} size={15} color={o.color} />{:else if o.color}<i class="sw" style="background:{o.color}"></i>{/if}
           <span class="ol">{o.label}{#if o.hint}<small>{o.hint}</small>{/if}</span>
           {#if o.value === value}<svg class="ck" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e0343f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7" /></svg>{/if}
         </div>

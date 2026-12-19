@@ -18,8 +18,11 @@ export function printDoc(title, html) {
   body.className = 'md';
   body.innerHTML = html; // ya sanitizado con DOMPurify
   root.append(head, body);
+  // Las imágenes de la vista previa son "lazy": aquí se cargan ya, o nunca se imprimirían.
   const imgs = [...body.querySelectorAll('img')];
-  Promise.all(imgs.map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => {
+  imgs.forEach((i) => i.removeAttribute('loading'));
+  const loaded = Promise.all(imgs.map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
+  Promise.race([loaded, new Promise((r) => setTimeout(r, 4000))]).then(() => {
     const old = document.title;
     document.title = title;
     window.print();

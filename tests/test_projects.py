@@ -187,6 +187,9 @@ def test_migration_makes_backup_first(client, vault):
     vault.close()
     con = rdb.open_db(vault.db_path, key)
     for t in (
+        "challenge_files",
+        "challenges",
+        "flags",
         "note_assets",
         "notes",
         "log_entries",
@@ -214,7 +217,16 @@ def test_migration_makes_backup_first(client, vault):
 def test_catalog_drives_rules(client):
     create(client)
     cat = client.get("/api/catalog").json()
-    assert cat["service"] == []
+    fixed = [x for x in cat["service"] if x["builtin"]]
+    assert len(fixed) == 8 and all(x["name"].startswith("Pentesting") for x in fixed)
+    # Los de fábrica no se renombran ni se borran
+    web = next(x for x in fixed if x["grp"] == "web")
+    assert (
+        client.patch(f"/api/catalog/service/{web['id']}", json={"name": "X"}).json()["name"]
+        == "Pentesting web"
+    )
+    assert client.delete(f"/api/catalog/service/{web['id']}").status_code == 409
+    assert client.delete("/api/catalog/asset_type/web").status_code == 409
     assert {d["id"] for d in cat["doc_type"]} >= {"nda", "autorizacion"}
     # Un pentester que no usa NDA lo deja de exigir
     client.patch("/api/catalog/doc_type/nda", json={"required": False})
@@ -282,17 +294,20 @@ def test_catalog_usage_and_rename_propagates(client):
     assert next(i for i in cat["asset_type"] if i["id"] == "web")["uses"] == 1
     client.patch(f"/api/catalog/service/{s['id']}", json={"name": "Red Team externo"})
     assert client.get(f"/api/projects/{pid}").json()["service"] == "Red Team externo"
-    env = next(i for i in cat["env"] if i["name"] == "Producción")
-    client.patch(f"/api/catalog/env/{env['id']}", json={"name": "Prod"})
-    assert client.get(f"/api/projects/{pid}/scope").json()["items"][0]["env"] == "Prod"
+    env = client.post("/api/catalog/env", json={"name": "Preprod", "icon": "layers"}).json()
+    client.post(f"/api/projects/{pid}/scope", json={"value": "y.tuapp.com", "env": "Preprod"})
+    client.patch(f"/api/catalog/env/{env['id']}", json={"name": "Staging"})
+    envs = [i["env"] for i in client.get(f"/api/projects/{pid}/scope").json()["items"]]
+    assert "Staging" in envs
+    assert client.post("/api/catalog/env", json={"name": "Z", "icon": "<svg>"}).status_code == 400
 
 
 def test_natural_person_client(client):
     create(client)
     p = new_project(
-        client, client_type="persona", contact_name="Ana Torres", location="Quito, Ecuador"
+        client, client_type="persona", contact_name="Ana Torres", location="Ciudad, País"
     )
-    assert p["client_type"] == "persona" and p["location"] == "Quito, Ecuador"
+    assert p["client_type"] == "persona" and p["location"] == "Ciudad, País"
     assert new_project(client, name="x")["client_type"] == "empresa"
     assert (
         client.post(
@@ -378,9 +393,22 @@ def test_old_kinds_migrate_to_practice(client, vault):
     # Volver al esquema 4: tipo antiguo y etapa antigua
     con.execute("UPDATE projects SET kind = 'laboratorio', practice_type = '', stage = 'ejecucion'")
     con.execute("UPDATE stage_events SET stage = 'ejecucion' WHERE stage = 'explotacion'")
-    for t in ("note_assets", "notes", "log_entries", "log_sessions", "log_ips", "bb_reports"):
+    for t in (
+        "challenge_files",
+        "challenges",
+        "flags",
+        "note_assets",
+        "notes",
+        "log_entries",
+        "log_sessions",
+        "log_ips",
+        "bb_reports",
+    ):
         con.execute(f"DROP TABLE {t}")
-    con.execute("DELETE FROM catalog WHERE kind = 'platform'")
+    con.execute("DELETE FROM catalog WHERE kind IN ('platform', 'service', 'ctf_category')")
+    con.execute("ALTER TABLE catalog DROP COLUMN icon")
+    con.execute("ALTER TABLE catalog DROP COLUMN builtin")
+    con.execute("ALTER TABLE projects DROP COLUMN extra")
     for col in (
         "practice_type",
         "platform",

@@ -149,7 +149,7 @@
 </div>
 
 {#if modal}
-  <Modal title={modal.mode === 'edit' ? 'Editar documento' : modal.file ? 'Subir documento' : 'Registrar documento'} onclose={() => !busy && (modal = null)}>
+  <Modal cmd={modal.mode === 'edit' ? 'reves edit --documento' : 'reves add --documento'} title={modal.mode === 'edit' ? 'Editar documento' : modal.file ? 'Subir documento' : 'Registrar documento'} onclose={() => !busy && (modal = null)}>
     <form class="f" onsubmit={submit}>
       {#if modal.file}<div class="fileinfo"><span class="ext mono">{ext(modal.file.name)}</span><span><b>{modal.file.name}</b><small>{size(modal.file.size)} · se cifra al guardarse</small></span></div>{/if}
       <div class="field"><label for="dtit">Título</label><input id="dtit" class="input" bind:value={f.title} required /></div>
@@ -169,7 +169,7 @@
   </Modal>
 {/if}
 {#if confirmDel}
-  <Modal title="Eliminar documento" onclose={() => (confirmDel = null)} width={440}>
+  <Modal cmd="reves rm --documento" title="Eliminar documento" onclose={() => (confirmDel = null)} width={440}>
     <p class="muted">Se eliminará «{confirmDel.title}»{confirmDel.file_id ? ' y su archivo cifrado' : ''}. No se puede deshacer.</p>
     <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = null)}>Cancelar</button><button class="btn sm" onclick={del}><Icon name="trash" size={15} />Eliminar</button></div>
   </Modal>

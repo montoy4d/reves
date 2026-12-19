@@ -1,7 +1,10 @@
 <script>
   import Icon from '../../lib/Icon.svelte';
   import Upcoming from '../../lib/Upcoming.svelte';
-  import { stageLabel, money } from '../../lib/labels.js';
+  import CatIcon from '../../lib/CatIcon.svelte';
+  import Flags from './Flags.svelte';
+  import { cat } from '../../lib/catalog.svelte.js';
+  import { stageLabel, money, PROFILES } from '../../lib/labels.js';
   import { fdate } from '../../lib/fmt.js';
   import { post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
@@ -32,27 +35,38 @@
   });
   let person = $derived(p.client_type === 'persona');
   let info = $derived(!isClient ? [] : person ? [
-    ['Nombre', p.contact_name], ['Ciudad / país', p.location],
+    ['Nombre', p.contact_name], ['Ubicación', p.location],
     ['Correo', p.contact_email], ['Teléfono', p.contact_phone], ['Emergencia', p.emergency],
   ] : [
     ['Empresa', p.company], ['Contacto', [p.contact_name, p.contact_role].filter(Boolean).join(' · ')],
     ['Correo', p.contact_email], ['Teléfono', p.contact_phone], ['Emergencia', p.emergency],
   ]);
-  async function flag(k) {
-    try { const np = await api('PATCH', `/projects/${p.id}`, { [k]: !p[k] }); onchange(np); } catch (e) { toast(e.message, 'err'); }
+  let svc = $derived(isClient ? cat.service.find((s) => s.name === p.service) : null);
+  let svcFields = $derived((PROFILES[p.profile]?.fields || []).map(([k, label]) => [label, p.extra?.[k]]));
+  function days(a, b) {
+    if (!a) return null;
+    const ms = new Date((b || new Date().toISOString().slice(0, 10)) + 'T00:00:00') - new Date(a + 'T00:00:00');
+    return Math.max(0, Math.round(ms / 86400000));
   }
   let card = $derived(p.kind === 'bugbounty' ? 'programa' : p.practice_type === 'laboratorio' ? 'maquina' : p.practice_type === 'ctf' ? 'evento' : isClient ? 'cliente' : null);
   let program = $derived(p.kind === 'bugbounty' ? [
     ['Plataforma', p.platform], ['Tipo', p.program_type === 'vdp' ? 'VDP · sin recompensa' : 'BBP · con recompensa'],
-    ['Visibilidad', p.program_private ? 'Privado' : 'Público'],
+    ['Visibilidad', p.program_private ? 'Privado' : 'Público'], ['Inicio', fdate(p.start_date)],
+    ['Fecha objetivo', p.end_date ? fdate(p.end_date) : 'Sin límite'],
   ] : []);
   let machine = $derived([['Plataforma', p.platform], ['Dificultad', p.difficulty], ['Sistema', p.os_name]]);
   let event = $derived([['Plataforma o evento', p.platform], ['Equipo', p.team], ['Posición final', p.ranking]]);
-  let dates = $derived([
-    [isClient ? 'Inicio de las pruebas' : 'Inicio', p.start_date],
-    [isClient ? 'Fin de las pruebas' : p.kind === 'bugbounty' ? 'Fin del programa' : 'Fin', p.end_date],
-    ...(isClient ? [['Entrega del informe', p.report_date]] : []),
-    ...(isClient && p.retest_enabled ? [[`Límite del re-test (${p.retest_days} días)`, retestLimit]] : []),
+  let open_ = $derived(p.kind === 'practica' && p.practice_type !== 'ctf');
+  let dates = $derived(isClient ? [
+    ['Inicio de las pruebas', fdate(p.start_date)], ['Fin de las pruebas', fdate(p.end_date)],
+    ['Entrega del informe', fdate(p.report_date)],
+    ...(p.retest_enabled ? [[`Límite del re-test (${p.retest_days} días)`, fdate(retestLimit)]] : []),
+  ] : p.practice_type === 'ctf' ? [
+    ['Inicio del evento', fdate(p.start_date)], ['Fin del evento', fdate(p.end_date)],
+  ] : [
+    ['Inicio', fdate(p.start_date)],
+    [p.practice_type === 'laboratorio' ? 'Completado' : 'Terminado', p.end_date ? fdate(p.end_date) : 'En curso'],
+    ['Tiempo dedicado', p.start_date ? `${days(p.start_date, p.end_date)} días` : '—'],
   ]);
 </script>
 
@@ -109,10 +123,6 @@
     <section class="card box">
       <div class="sec-title"><h2>Máquina</h2><Icon name="server" size={16} stroke="#8b8b94" /></div>
       <dl>{#each machine as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>
-      <div class="flags">
-        <button class:got={p.flag_user} onclick={() => flag('flag_user')}><Icon name="flag" size={15} />user<span>{p.flag_user ? 'obtenida' : 'pendiente'}</span></button>
-        <button class:got={p.flag_root} onclick={() => flag('flag_root')}><Icon name="flag" size={15} />root<span>{p.flag_root ? 'obtenida' : 'pendiente'}</span></button>
-      </div>
     </section>
   {:else if card === 'evento'}
     <section class="card box">
@@ -123,12 +133,22 @@
   {#if p.kind !== 'bugbounty'}
     <section class="card box">
       <div class="sec-title"><h2>Fechas clave</h2><Icon name="calendar" size={16} stroke="#8b8b94" /></div>
-      <dl>{#each dates as [k, v]}<div><dt>{k}</dt><dd class="mono">{fdate(v)}</dd></div>{/each}</dl>
+      <dl>{#each dates as [k, v]}<div><dt>{k}</dt><dd class="mono">{v}</dd></div>{/each}</dl>
+      {#if open_ && !p.end_date}<p class="muted sm">Sin fecha de fin: se registra sola cuando lo marques como {stageLabel(p, 'cierre').toLowerCase()}.</p>{/if}
       {#if isClient && !p.retest_enabled}<p class="muted sm">Este proyecto no incluye re-test.</p>{/if}
     </section>
   {/if}
   <Upcoming items={p.upcoming} showProject={false} empty="Sin fechas próximas para este proyecto." />
 </div>
+
+{#if svc}
+  <section class="card box svcbox">
+    <div class="svh"><CatIcon icon={svc.icon} color={svc.color} size={38} /><div><small>Servicio</small><b>{svc.name}</b></div></div>
+    {#if svcFields.length}<dl class="hz">{#each svcFields as [k, v]}<div><dt>{k}</dt><dd>{v || '—'}</dd></div>{/each}</dl>{/if}
+  </section>
+{/if}
+
+{#if p.practice_type === 'laboratorio'}<Flags project={p} />{/if}
 
 {#if p.description}
   <section class="card box"><div class="sec-title"><h2>Notas</h2></div><p class="desc">{p.description}</p></section>
@@ -164,13 +184,6 @@
   .more:hover { color: #fff; }
   .ext { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
   .ext:hover { color: var(--red-2); }
-  .flags { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 6px; }
-  .flags button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px dashed #2c2c33; background: #101014;
-    font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--tx-3); cursor: pointer; transition: all .15s; }
-  .flags button span { margin-left: auto; font-family: var(--sans); font-weight: 400; font-size: 11.5px; color: var(--tx-4); }
-  .flags button:hover { border-color: #3a3a42; color: #fff; }
-  .flags button.got { border-style: solid; border-color: rgba(63, 191, 134, .45); background: rgba(63, 191, 134, .08); color: #3fbf86; }
-  .flags button.got span { color: #3fbf86; }
   .box { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
   dl { margin: 0; display: flex; flex-direction: column; }
   dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px dashed #24242a; font-size: 13.5px; }
@@ -178,6 +191,14 @@
   dt { color: var(--tx-3); }
   dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
   .sm { font-size: 12.5px; margin: 0; }
+  .svcbox { flex-direction: row; align-items: center; gap: 28px; }
+  .svh { display: flex; align-items: center; gap: 14px; min-width: 260px; }
+  .svh div { display: flex; flex-direction: column; }
+  .svh small { font-size: 11.5px; color: var(--tx-4); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; }
+  .svh b { font-size: 15px; }
+  dl.hz { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 24px; padding-left: 28px; border-left: 1px solid var(--line); }
+  dl.hz div { flex-direction: column; justify-content: flex-start; gap: 3px; border: 0; padding: 4px 0; }
+  dl.hz dd { text-align: left; }
   .desc { margin: 0; white-space: pre-wrap; color: #c9c9cf; font-size: 14px; }
   @media (max-width: 1100px) { .cols, .cols.two { grid-template-columns: 1fr; } .track b { font-size: 11.5px; } }
 </style>

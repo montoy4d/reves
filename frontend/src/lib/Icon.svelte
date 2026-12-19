@@ -1,6 +1,16 @@
 <script>
   let { name, size = 16, stroke = 'currentColor', width = 2 } = $props();
   const P = {
+    heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
+    bold: '<path d="M7 4h6.5a4 4 0 0 1 0 8H7zM7 12h7.5a4 4 0 0 1 0 8H7z"/>',
+    italic: '<path d="M10 4h8M6 20h8M14.5 4l-5 16"/>',
+    codei: '<path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5"/>',
+    codeb: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 10l-2 2 2 2M16 10l2 2-2 2M13 9l-2 6"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+    task: '<rect x="3" y="4" width="7" height="7" rx="1.6"/><path d="M4.8 7.6l1.5 1.5 2.6-2.8M13 7.5h8M3 14.5h7v6H3zM13 17.5h8"/>',
+    quote: '<path d="M4 18v-5.5C4 8.5 6 6 9.5 5.5M13 18v-5.5c0-4 2-6.5 5.5-7"/><path d="M4 13h4.5v5H4zM13 13h4.5v5H13z"/>',
+    table: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 9.5v10M15 9.5v10"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     shield: '<path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/>',

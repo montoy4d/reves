@@ -1,21 +1,53 @@
 // Textos y colores compartidos.
 export const KINDS = {
-  cliente: { label: 'Cliente', color: '#e0343f', icon: 'briefcase', text: 'Servicio contratado por una empresa o una persona, con documentos, etapas comerciales e informe.' },
-  bugbounty: { label: 'Bug bounty', color: '#e8a33d', icon: 'bug', text: 'Programas públicos o privados: alcance del programa, reportes enviados y recompensas.' },
-  practica: { label: 'Práctica', color: '#6b8afd', icon: 'flask', text: 'Entrenamiento: laboratorios, CTF o tu propio entorno.' },
+  cliente: { label: 'Cliente', color: '#e5555f', icon: 'briefcase', glyph: 'briefcase', text: 'Servicio contratado por una empresa o una persona, con documentos, etapas comerciales e informe.' },
+  bugbounty: { label: 'Bug bounty', color: '#e2a957', icon: 'bug', glyph: 'bug', text: 'Programas públicos o privados: alcance del programa, reportes enviados y recompensas.' },
+  practica: { label: 'Práctica', color: '#7c93f5', icon: 'flask', glyph: 'beaker', text: 'Entrenamiento: laboratorios, CTF o tu propio entorno.' },
 };
 
 export const PRACTICE = {
-  laboratorio: { label: 'Laboratorio', color: '#6b8afd', text: 'Máquinas de HTB, TryHackMe, PortSwigger…' },
-  ctf: { label: 'CTF', color: '#b07cf0', text: 'Competencias y retos, solo o en equipo.' },
-  entorno: { label: 'Entorno propio', color: '#3fa37a', text: 'Tu homelab, servidores, VMs o tu propio sitio.' },
+  laboratorio: { label: 'Laboratorio', color: '#7c93f5', glyph: 'beaker', text: 'Máquinas de HTB, TryHackMe, PortSwigger…' },
+  ctf: { label: 'CTF', color: '#a98af0', glyph: 'flag', text: 'Competencias y retos, solo o en equipo.' },
+  entorno: { label: 'Entorno propio', color: '#4cc38a', glyph: 'server', text: 'Tu homelab, servidores, VMs o tu propio sitio.' },
 };
 
-// Etiqueta y color visibles de un proyecto (la práctica muestra su subtipo).
+// Etiqueta, color y glifo visibles de un proyecto (la práctica muestra su subtipo).
 export function kindOf(p) {
   if (p.kind === 'practica') return PRACTICE[p.practice_type] || PRACTICE.entorno;
   return KINDS[p.kind] || KINDS.cliente;
 }
+
+// Perfiles de servicio: ejemplos del alcance, tipo de activo sugerido, herramientas y datos propios.
+export const PROFILES = {
+  web: { label: 'Web', asset: 'web', scope: 'app.tuempresa.com, https://tuapp.com/admin…',
+    tools: ['Burp Suite', 'ffuf', 'feroxbuster', 'nuclei', 'sqlmap', 'nikto', 'wpscan', 'Navegador', 'curl', 'httpx', 'testssl.sh'],
+    fields: [['test_roles', 'Cuentas o roles de prueba', 'admin, usuario estándar, invitado'], ['auth', 'Autenticación', 'Usuario y contraseña con MFA']] },
+  api: { label: 'API', asset: 'api', scope: 'https://api.tuempresa.com/v2…',
+    tools: ['Burp Suite', 'Postman', 'curl', 'ffuf', 'kiterunner', 'nuclei', 'sqlmap', 'jwt_tool', 'Arjun'],
+    fields: [['api_docs', 'Documentación', 'Swagger, OpenAPI o colección de Postman'], ['auth', 'Autenticación', 'OAuth 2.0, JWT, API key…'], ['test_roles', 'Cuentas o roles de prueba', 'cliente, administrador']] },
+  movil: { label: 'Móvil', asset: 'movil', scope: 'com.tuempresa.app, API del backend…',
+    tools: ['MobSF', 'Frida', 'objection', 'jadx', 'apktool', 'Burp Suite', 'adb', 'Drozer'],
+    fields: [['app_platform', 'Plataforma', 'Android, iOS o ambas'], ['app_id', 'Paquete o bundle ID', 'com.tuempresa.app'], ['app_version', 'Versión', '3.4.1']] },
+  infra_ext: { label: 'Infraestructura externa', asset: 'rango', scope: '203.0.113.0/24, vpn.tuempresa.com…',
+    tools: ['nmap', 'masscan', 'naabu', 'nuclei', 'testssl.sh', 'subfinder', 'amass', 'httpx', 'Metasploit', 'hydra'],
+    fields: [['segments', 'Rangos públicos', '203.0.113.0/24'], ['site', 'Ventana de pruebas', 'Lunes a viernes, 22:00 a 06:00']] },
+  infra_int: { label: 'Infraestructura interna', asset: 'rango', scope: '10.10.0.0/16, srv-archivos…',
+    tools: ['nmap', 'masscan', 'NetExec', 'Responder', 'Metasploit', 'enum4linux-ng', 'smbclient', 'nuclei', 'hydra'],
+    fields: [['segments', 'Segmentos', '10.10.0.0/16, VLAN de servidores'], ['vpn', 'Acceso', 'VPN, equipo en sitio o VM entregada']] },
+  ad: { label: 'Active Directory', asset: 'dominio', scope: 'corp.local, dc01.corp.local…',
+    tools: ['BloodHound', 'NetExec', 'Impacket', 'Rubeus', 'Certipy', 'Kerbrute', 'Responder', 'mimikatz', 'ldapsearch'],
+    fields: [['ad_domain', 'Dominio', 'corp.local'], ['dc', 'Controladores de dominio', 'dc01, dc02'], ['test_roles', 'Usuario de partida', 'Usuario de dominio sin privilegios']] },
+  cloud: { label: 'Cloud', asset: 'otro', scope: 'Cuenta de producción, bucket de respaldos…',
+    tools: ['ScoutSuite', 'Prowler', 'Pacu', 'CloudFox', 'aws cli', 'az cli', 'gcloud', 'trivy'],
+    fields: [['cloud_provider', 'Proveedor', 'AWS, Azure o Google Cloud'], ['cloud_accounts', 'Cuentas o suscripciones', 'Producción y pruebas']] },
+  wifi: { label: 'Inalámbrico', asset: 'otro', scope: 'Red corporativa, red de invitados…',
+    tools: ['aircrack-ng', 'airodump-ng', 'hcxdumptool', 'hashcat', 'bettercap', 'Kismet', 'eaphammer', 'wifite'],
+    fields: [['ssids', 'Redes (SSID)', 'Corporativa, Invitados'], ['site', 'Sede', 'Oficina principal, piso 3']] },
+  general: { label: 'General', asset: 'otro', scope: 'app.tuempresa.com, 203.0.113.10…',
+    tools: ['nmap', 'Burp Suite', 'ffuf', 'nuclei', 'curl', 'Navegador', 'Metasploit', 'Manual'],
+    fields: [] },
+};
+export const profileOf = (p) => PROFILES[p?.profile] || PROFILES.general;
 
 const STAGE_LABELS = {
   contacto: 'Contacto', propuesta: 'Propuesta', documentos: 'Documentos', ejecucion: 'Ejecución', informe: 'Informe',
@@ -64,9 +96,6 @@ export const WEAKNESSES = [
   'Toma de subdominio', 'XXE', 'Path traversal', 'Deserialización insegura', 'Condición de carrera', 'Configuración incorrecta de CORS',
 ];
 
-export function tagStyle(color) {
-  return `color:${color};background:${color}1f;border:1px solid ${color}40`;
-}
 
 export function money(map) {
   const parts = Object.entries(map || {}).map(([c, v]) =>

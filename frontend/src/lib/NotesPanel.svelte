@@ -3,7 +3,7 @@
   import Icon from './Icon.svelte';
   import Empty from './Empty.svelte';
   import NoteEditor from './NoteEditor.svelte';
-  import { get, post } from './api.js';
+  import { get, post, api } from './api.js';
   import { ago } from './time.js';
 
   let { pid = null, emptyTitle = 'Sin notas todavía', emptyText = '' } = $props();
@@ -31,9 +31,20 @@
     items = [...items].sort((a, b) => (b.pinned - a.pinned) || b.updated_at.localeCompare(a.updated_at));
   }
   async function deleted() { current = null; await load(); }
+  // Colores sutiles y limitados para reconocer notas de un vistazo ("" = sin color).
+  const COLORS = { '': '#5a5a63', rojo: '#e5555f', ambar: '#e2a957', verde: '#4cc38a', azul: '#7c93f5', violeta: '#a98af0' };
+  let palFor = $state(null);
+  async function recolor(n, c) {
+    palFor = null;
+    const r = await api('PATCH', `/notes/${n.id}`, { color: c });
+    const i = items.findIndex((x) => x.id === n.id);
+    items[i] = { ...items[i], color: r.color };
+  }
   let shown = $derived((items || []).filter((n) => !q || (n.title + ' ' + n.excerpt).toLowerCase().includes(q.toLowerCase())));
   const plain = (s) => s.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/\[[ x]\]/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[imagen]').replace(/[#*_`>|-]+/g, ' ').replace(/\s+/g, ' ').trim();
 </script>
+
+<svelte:window onpointerdown={(e) => palFor && !e.target.closest('.itw') && (palFor = null)} />
 
 {#if items && !items.length}
   <Empty icon="note" title={emptyTitle} text={emptyText}>
@@ -48,11 +59,19 @@
       </div>
       <div class="items">
         {#each shown as n (n.id)}
-          <button class="it" class:on={current?.id === n.id} onclick={() => open(n)}>
-            <span class="t">{#if n.pinned}<Icon name="pin2" size={12} stroke="#ff5a64" />{/if}<b>{n.title}</b></span>
-            <span class="ex">{plain(n.excerpt) || 'Nota vacía'}</span>
-            <span class="dt mono">{ago(n.updated_at)}</span>
-          </button>
+          <div class="itw" style="--nc:{COLORS[n.color || '']}" class:tinted={n.color}>
+            <button class="it" class:on={current?.id === n.id} onclick={() => open(n)}>
+              <span class="t">{#if n.pinned}<Icon name="pin2" size={12} stroke="#ff5a64" />{/if}<b>{n.title}</b></span>
+              <span class="ex">{plain(n.excerpt) || 'Nota vacía'}</span>
+              <span class="dt mono">{ago(n.updated_at)}</span>
+            </button>
+            <button class="cbtn" onclick={() => (palFor = palFor === n.id ? null : n.id)} aria-label="Color de la nota" title="Color de la nota"><i></i></button>
+            {#if palFor === n.id}
+              <div class="pal" role="dialog" aria-label="Color">
+                {#each Object.entries(COLORS) as [k, c]}<button class:on={(n.color || '') === k} style="--c:{c}" class:none={!k} onclick={() => recolor(n, k)} aria-label={k || 'Sin color'} title={k ? k[0].toUpperCase() + k.slice(1).replace('ambar', 'ámbar') : 'Sin color'}></button>{/each}
+              </div>
+            {/if}
+          </div>
         {:else}
           <p class="none">Sin coincidencias.</p>
         {/each}
@@ -73,9 +92,22 @@
   .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 13px; color: var(--tx); }
   .sq { flex: none; width: 38px; padding: 0; justify-content: center; }
   .items { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-  .it { display: flex; flex-direction: column; gap: 3px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: none; text-align: left; cursor: pointer; color: var(--tx-3); }
+  .itw { position: relative; border-radius: 10px; }
+  .itw.tinted { background: linear-gradient(100deg, color-mix(in srgb, var(--nc) 13%, transparent), transparent 75%); }
+  .itw.tinted .t b { color: color-mix(in srgb, var(--nc) 35%, #fff); }
+  .cbtn { position: absolute; top: 10px; right: 8px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .itw:hover .cbtn, .itw.tinted .cbtn, .itw:has(.pal) .cbtn { opacity: 1; }
+  .cbtn:hover { background: #24242b; }
+  .cbtn i { width: 10px; height: 10px; border-radius: 50%; background: var(--nc); box-shadow: 0 0 0 2px #141418; }
+  .itw:not(.tinted) .cbtn i { background: none; border: 1.5px solid #5a5a63; box-shadow: none; }
+  .pal { position: absolute; top: 36px; right: 6px; z-index: 20; display: flex; gap: 8px; padding: 9px 10px; border-radius: 10px; background: #17171c; border: 1px solid #2c2c33; box-shadow: 0 18px 40px -16px rgba(0,0,0,.9); }
+  .pal button { width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: 0 0 0 2px #17171c; }
+  .pal button.none { background: none; border: 1.5px dashed #5a5a63; }
+  .pal button.on, .pal button:hover { box-shadow: 0 0 0 2px #17171c, 0 0 0 3.5px #fff; }
+  .it { position: relative; width: 100%; padding-right: 34px !important; display: flex; flex-direction: column; gap: 3px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: none; text-align: left; cursor: pointer; color: var(--tx-3); }
   .it:hover { background: #18181d; }
   .it.on { background: #1c1c22; border-color: #2c2c33; }
+  .itw.tinted .it:hover, .itw.tinted .it.on { background: rgba(255, 255, 255, .035); }
   .t { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .t b { font-size: 13.5px; color: var(--tx); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ex { font-size: 12.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }

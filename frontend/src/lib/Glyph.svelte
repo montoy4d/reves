@@ -1,0 +1,51 @@
+<script>
+  // Íconos de los catálogos (tipos de activo, servicios, documentos, entornos, categorías de CTF).
+  // Dibujados a mano en una cuadrícula de 24 px, trazo fino y puntas redondeadas.
+  let { name, size = 16, color = 'currentColor', width = 1.7 } = $props();
+  const G = {
+    web: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18"/><circle cx="6.2" cy="6.8" r=".6" fill="currentColor"/><circle cx="8.6" cy="6.8" r=".6" fill="currentColor"/><path d="M8 13.5l-2 1.5 2 1.5M16 13.5l2 1.5-2 1.5M13 12.5l-2 5"/>',
+    api: '<path d="M8.5 4.5c-2 0-3 1-3 2.8v2.4c0 1.3-.8 2.3-2 2.3 1.2 0 2 1 2 2.3v2.4c0 1.8 1 2.8 3 2.8M15.5 4.5c2 0 3 1 3 2.8v2.4c0 1.3.8 2.3 2 2.3-1.2 0-2 1-2 2.3v2.4c0 1.8-1 2.8-3 2.8"/><circle cx="9.5" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="14.5" cy="12" r=".9" fill="currentColor"/>',
+    domain: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/>',
+    host: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+    range: '<rect x="3.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="15.5" y="3.5" width="5" height="5" rx="1.2"/><rect x="3.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="15.5" y="9.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><rect x="3.5" y="15.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="15.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/><rect x="15.5" y="15.5" width="5" height="5" rx="1.2" stroke-dasharray="2 1.6"/>',
+    mobile: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 5.2h3M11 18.4h2"/>',
+    cube: '<path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z"/><path d="M4 7.2l8 4.4 8-4.4M12 11.6v9.6"/>',
+    server: '<rect x="3.5" y="4" width="17" height="7" rx="1.8"/><rect x="3.5" y="13" width="17" height="7" rx="1.8"/><circle cx="7" cy="7.5" r=".8" fill="currentColor"/><circle cx="7" cy="16.5" r=".8" fill="currentColor"/><path d="M11 7.5h6M11 16.5h6"/>',
+    cloud: '<path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6 6 0 0 0 6.3 8.8 4.9 4.9 0 0 0 7 18.5z"/>',
+    wifi: '<path d="M2.8 9.2a13.5 13.5 0 0 1 18.4 0M5.9 12.6a9 9 0 0 1 12.2 0M9 16a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor"/>',
+    database: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+    container: '<path d="M3 8.5L12 4l9 4.5v7L12 20l-9-4.5z"/><path d="M7.5 6.3v11.4M12 8.5v11.5M16.5 6.3v11.4"/>',
+    key: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20.5 3M16.8 6.7l2.6 2.6M14.3 9.2l2 2"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+    code: '<path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/>',
+    terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>',
+    chip: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.8"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.7 4.2-5.6 7.5-5.6s6.1 1.9 7.5 5.6"/>',
+    tree: '<rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-2.2c0-1 .8-1.8 1.8-1.8h8.4c1 0 1.8.8 1.8 1.8V16"/>',
+    perimeter: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z"/><circle cx="12" cy="11.8" r="3.6"/><path d="M8.4 11.8h7.2M12 8.2c1 1 1.5 2.3 1.5 3.6s-.5 2.6-1.5 3.6c-1-1-1.5-2.3-1.5-3.6s.5-2.6 1.5-3.6z"/>',
+    shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>',
+    layers: '<path d="M12 3.5l8.5 4.3L12 12 3.5 7.8z"/><path d="M3.5 12L12 16.2 20.5 12M3.5 16.2L12 20.5l8.5-4.3"/>',
+    bolt: '<path d="M13.2 2.8L5 13.5h6l-1.2 7.7L18 10.5h-6z"/>',
+    beaker: '<path d="M9 3h6M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3"/><path d="M7 15h10"/>',
+    doc: '<path d="M6 3h8.2L19 7.8V21H6z"/><path d="M14 3v5h5M9 12.5h7M9 16h5"/>',
+    'doc-lock': '<path d="M6 3h8.2L19 7.8V11M6 3v18h5"/><path d="M14 3v5h5"/><rect x="13" y="15" width="8" height="6" rx="1.4"/><path d="M14.8 15v-1.5a2.2 2.2 0 0 1 4.4 0V15"/>',
+    'doc-pen': '<path d="M6 3h8.2L19 7.8V11M6 3v18h6"/><path d="M14 3v5h5M9 12h5"/><path d="M14.5 21v-2.3l5-5 2.3 2.3-5 5z"/>',
+    'doc-target': '<path d="M6 3h8.2L19 7.8V11M6 3v18h6"/><path d="M14 3v5h5"/><circle cx="17" cy="17" r="4"/><circle cx="17" cy="17" r="1.2" fill="currentColor"/>',
+    'doc-seal': '<path d="M6 3h8.2L19 7.8V11M6 3v18h6"/><path d="M14 3v5h5"/><circle cx="17" cy="16.5" r="4.5"/><path d="M15 16.6l1.4 1.4 2.6-2.8"/>',
+    clip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    magnifier: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20.5 20.5l-5.2-5.2M7.8 10.5h5.4M10.5 7.8v5.4"/>',
+    network: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18.5" r="2.2"/><circle cx="19" cy="18.5" r="2.2"/><circle cx="12" cy="13" r="1.6"/><path d="M12 7.2v4.2M10.7 14l-4 3M13.3 14l4 3M7.2 18.5h9.6"/>',
+    picture: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M3.5 17l5-4.5 3.5 3 3-2.5 5.5 4.5"/>',
+    puzzle: '<path d="M4 8.5h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4.2a2 2 0 1 0 0-3.6z"/>',
+    chain: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
+    pwn: '<rect x="4" y="9" width="12" height="12" rx="1.8"/><path d="M4 13h12M4 17h12"/><path d="M13 9V6.5L16.5 3l1.2 3.3L21 5l-2 3.4 2 1.6h-5"/>',
+    reverse: '<path d="M4.5 9a8 8 0 0 1 14.2-3.2M19.5 15a8 8 0 0 1-14.2 3.2"/><path d="M19 3v4h-4M5 21v-4h4"/><path d="M10 10l-2 2 2 2M14 10l2 2-2 2"/>',
+    bug: '<rect x="7.5" y="8" width="9" height="12" rx="4.5"/><path d="M9.5 8V6.5a2.5 2.5 0 0 1 5 0V8M12 12v8M7.5 12H4M20 12h-3.5M7.8 16.5L4.5 18.5M16.2 16.5l3.3 2M7.8 9.3L5 7.5M16.2 9.3L19 7.5"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.2"/><path d="M9 7V5.2C9 4.5 9.5 4 10.2 4h3.6c.7 0 1.2.5 1.2 1.2V7M3 12.5h18M10.5 12.5v1.5h3v-1.5"/>',
+    flag: '<path d="M5.5 21V4M5.5 4.5h11.5l-2.5 4 2.5 4H5.5"/>',
+  };
+</script>
+
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} stroke-width={width} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:{color}">{@html G[name] || G.cube}</svg>

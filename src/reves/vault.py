@@ -256,6 +256,7 @@ class Vault:
         self._last_activity = now
         if master:
             self._master_at = now
+        backups.repair_once(self)
         backups.auto_backup_if_due(self)
 
     # --- bloquear y cerrar -------------------------------------------------

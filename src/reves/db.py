@@ -7,7 +7,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise RuntimeError("Falta sqlcipher3: reinstala Reves") from exc
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 MIGRATIONS: dict[int, str] = {
     1: """
@@ -239,6 +239,124 @@ MIGRATIONS: dict[int, str] = {
         created_at  TEXT NOT NULL
     );
     CREATE INDEX ix_log_project ON log_entries(project_id, ts)
+    """,
+    7: """
+    ALTER TABLE catalog ADD COLUMN icon TEXT NOT NULL DEFAULT '';
+    ALTER TABLE catalog ADD COLUMN builtin INTEGER NOT NULL DEFAULT 0;
+    UPDATE catalog SET builtin = 1 WHERE kind = 'asset_type'
+        AND id IN ('web', 'api', 'dominio', 'ip', 'rango', 'movil', 'otro');
+    UPDATE catalog SET icon = 'web', color = '#7c93f5' WHERE kind = 'asset_type' AND id = 'web';
+    UPDATE catalog SET icon = 'api', color = '#a98af0' WHERE kind = 'asset_type' AND id = 'api';
+    UPDATE catalog SET icon = 'domain', color = '#56b6d6'
+        WHERE kind = 'asset_type' AND id = 'dominio';
+    UPDATE catalog SET icon = 'host', color = '#4cc38a' WHERE kind = 'asset_type' AND id = 'ip';
+    UPDATE catalog SET icon = 'range', color = '#3fa98a' WHERE kind = 'asset_type' AND id = 'rango';
+    UPDATE catalog SET icon = 'mobile', color = '#e2a957'
+        WHERE kind = 'asset_type' AND id = 'movil';
+    UPDATE catalog SET icon = 'cube', color = '#9a9aa3' WHERE kind = 'asset_type' AND id = 'otro';
+    UPDATE catalog SET builtin = 1 WHERE kind = 'doc_type'
+        AND id IN ('nda', 'propuesta', 'alcance', 'autorizacion', 'anexo', 'otro');
+    UPDATE catalog SET icon = 'doc-lock', color = '#e5555f' WHERE kind = 'doc_type' AND id = 'nda';
+    UPDATE catalog SET icon = 'doc-pen', color = '#e2a957'
+        WHERE kind = 'doc_type' AND id = 'propuesta';
+    UPDATE catalog SET icon = 'doc-target', color = '#56b6d6'
+        WHERE kind = 'doc_type' AND id = 'alcance';
+    UPDATE catalog SET icon = 'doc-seal', color = '#4cc38a'
+        WHERE kind = 'doc_type' AND id = 'autorizacion';
+    UPDATE catalog SET icon = 'clip', color = '#a98af0' WHERE kind = 'doc_type' AND id = 'anexo';
+    UPDATE catalog SET icon = 'doc', color = '#9a9aa3' WHERE kind = 'doc_type' AND id = 'otro';
+    UPDATE catalog SET color = '#9a9aa3', icon = 'doc' WHERE kind = 'doc_type' AND builtin = 0;
+    UPDATE catalog SET builtin = 1
+        WHERE kind = 'env' AND id IN ('env-prod', 'env-pruebas', 'env-dev');
+    UPDATE catalog SET icon = 'bolt', color = '#e5555f' WHERE kind = 'env' AND id = 'env-prod';
+    UPDATE catalog SET icon = 'beaker', color = '#e2a957' WHERE kind = 'env' AND id = 'env-pruebas';
+    UPDATE catalog SET icon = 'code', color = '#7c93f5' WHERE kind = 'env' AND id = 'env-dev';
+    UPDATE catalog SET color = '#9a9aa3', icon = 'layers' WHERE kind = 'env' AND builtin = 0;
+    UPDATE catalog SET builtin = 1 WHERE kind = 'platform' AND id IN ('hackerone', 'bugcrowd',
+        'intigriti', 'yeswehack', 'hackenproof', 'htb', 'thm', 'portswigger', 'picoctf', 'vulnhub');
+    UPDATE catalog SET icon = 'bug', color = '#e2a957'
+        WHERE kind = 'platform' AND grp = 'bugbounty';
+    UPDATE catalog SET icon = 'beaker', color = '#7c93f5'
+        WHERE kind = 'platform' AND grp = 'practica';
+    UPDATE catalog SET builtin = 1, grp = 'web', icon = 'web', color = '#7c93f5'
+        WHERE kind = 'service' AND lower(name) = 'pentesting web';
+    UPDATE catalog SET position = position + 20 WHERE kind = 'service' AND builtin = 0;
+    UPDATE catalog SET position = 1 WHERE kind = 'service' AND builtin = 1;
+    UPDATE catalog SET grp = 'general', icon = 'shield', color = '#9a9aa3'
+        WHERE kind = 'service' AND builtin = 0;
+    INSERT INTO catalog(id, kind, name, grp, icon, color, builtin, position)
+        SELECT 'svc-web', 'service', 'Pentesting web', 'web', 'web', '#7c93f5', 1, 1
+        WHERE NOT EXISTS (SELECT 1 FROM catalog WHERE kind = 'service' AND builtin = 1);
+    INSERT INTO catalog(id, kind, name, grp, icon, color, builtin, position) VALUES
+        ('svc-api', 'service', 'Pentesting de APIs', 'api', 'api', '#a98af0', 1, 2),
+        ('svc-movil', 'service', 'Pentesting móvil', 'movil', 'mobile', '#e2a957', 1, 3),
+        ('svc-ext', 'service', 'Pentesting de infraestructura externa', 'infra_ext', 'perimeter',
+         '#56b6d6', 1, 4),
+        ('svc-int', 'service', 'Pentesting de infraestructura interna', 'infra_int', 'server',
+         '#4cc38a', 1, 5),
+        ('svc-ad', 'service', 'Pentesting de Active Directory', 'ad', 'tree', '#e88a5a', 1, 6),
+        ('svc-cloud', 'service', 'Pentesting cloud', 'cloud', 'cloud', '#6fb4e8', 1, 7),
+        ('svc-wifi',
+         'service', 'Pentesting de redes inalámbricas', 'wifi', 'wifi', '#d98bd0', 1, 8);
+    DELETE FROM catalog WHERE kind = 'service' AND builtin = 0 AND id != 'svc-web'
+        AND lower(name) IN ('pentesting de apis', 'pentesting móvil',
+        'pentesting de infraestructura externa', 'pentesting de infraestructura interna',
+        'pentesting de active directory', 'pentesting cloud',
+        'pentesting de redes inalámbricas');
+    INSERT INTO catalog(id, kind, name, icon, color, builtin, position) VALUES
+        ('web', 'ctf_category', 'Web', 'web', '#7c93f5', 1, 1),
+        ('pwn', 'ctf_category', 'Pwn', 'pwn', '#e5555f', 1, 2),
+        ('reversing', 'ctf_category', 'Reversing', 'reverse', '#e88a5a', 1, 3),
+        ('crypto', 'ctf_category', 'Criptografía', 'key', '#e2a957', 1, 4),
+        ('forense', 'ctf_category', 'Forense', 'magnifier', '#56b6d6', 1, 5),
+        ('osint', 'ctf_category', 'OSINT', 'eye', '#4cc38a', 1, 6),
+        ('redes', 'ctf_category', 'Análisis de tráfico', 'network', '#3fa98a', 1, 7),
+        ('stego', 'ctf_category', 'Esteganografía', 'picture', '#d98bd0', 1, 8),
+        ('programacion', 'ctf_category', 'Programación', 'code', '#a98af0', 1, 9),
+        ('hardware', 'ctf_category', 'Hardware', 'chip', '#6fb4e8', 1, 10),
+        ('blockchain', 'ctf_category', 'Blockchain', 'chain', '#b8a36a', 1, 11),
+        ('movil', 'ctf_category', 'Móvil', 'mobile', '#e2a957', 1, 12),
+        ('misc', 'ctf_category', 'Misceláneos', 'puzzle', '#9a9aa3', 1, 13);
+    ALTER TABLE notes ADD COLUMN color TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN extra TEXT NOT NULL DEFAULT '{}';
+    CREATE TABLE flags (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name        TEXT NOT NULL,
+        value       TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        created_at  TEXT NOT NULL
+    );
+    CREATE INDEX ix_flags_project ON flags(project_id);
+    INSERT INTO flags(id, project_id, name, created_at)
+        SELECT lower(hex(randomblob(16))), id, 'user', updated_at FROM projects WHERE flag_user = 1;
+    INSERT INTO flags(id, project_id, name, created_at)
+        SELECT lower(hex(randomblob(16))), id, 'root', updated_at FROM projects WHERE flag_root = 1;
+    CREATE TABLE challenges (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name        TEXT NOT NULL,
+        category    TEXT NOT NULL DEFAULT 'misc',
+        points      INTEGER NOT NULL DEFAULT 0,
+        status      TEXT NOT NULL DEFAULT 'pendiente',
+        target      TEXT NOT NULL DEFAULT '',
+        flag        TEXT NOT NULL DEFAULT '',
+        note        TEXT NOT NULL DEFAULT '',
+        solved_at   TEXT,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+    );
+    CREATE INDEX ix_ch_project ON challenges(project_id);
+    CREATE TABLE challenge_files (
+        id           TEXT PRIMARY KEY,
+        challenge_id TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+        file_id      TEXT REFERENCES files(id),
+        path         TEXT NOT NULL DEFAULT '',
+        name         TEXT NOT NULL,
+        size         INTEGER NOT NULL DEFAULT 0,
+        created_at   TEXT NOT NULL
+    );
+    CREATE INDEX ix_chf_ch ON challenge_files(challenge_id)
     """,
 }
 

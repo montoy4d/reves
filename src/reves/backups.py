@@ -60,6 +60,39 @@ def build(vault: "Vault") -> bytes:
 
 def verify(data: bytes) -> dict:
     """Comprueba que un .reves esté completo y sin daños."""
+    try:
+        return _verify(data)
+    except (ValueError, zipfile.BadZipFile, KeyError):
+        # Respaldos que versiones anteriores escribieron en modo texto en Windows.
+        if b"\r\n" in data:
+            return _verify(data.replace(b"\r\n", b"\n"))
+        raise
+
+
+def repair_text_mode(vault: "Vault") -> int:
+    """Corrige en disco los respaldos dañados por el modo texto de Windows."""
+    d = backups_dir(vault)
+    fixed = 0
+    if not d.is_dir():
+        return 0
+    for p in d.glob("*.reves"):
+        data = p.read_bytes()
+        try:
+            _verify(data)
+            continue
+        except (ValueError, zipfile.BadZipFile, KeyError):
+            pass
+        repaired = data.replace(b"\r\n", b"\n")
+        try:
+            _verify(repaired)
+        except (ValueError, zipfile.BadZipFile, KeyError):
+            continue
+        storage.write_private(p, repaired)
+        fixed += 1
+    return fixed
+
+
+def _verify(data: bytes) -> dict:
     with zipfile.ZipFile(io.BytesIO(data)) as zf:
         manifest = json.loads(zf.read("manifest.json"))
         if manifest.get("format") != "reves-backup":
@@ -107,6 +140,22 @@ def create_named(vault: "Vault", label: str) -> Path:
     path = d / f"{label}-{datetime.now():%Y%m%d-%H%M%S}.reves"
     storage.write_private(path, build(vault))
     return path
+
+
+def repair_once(vault: "Vault") -> None:
+    """Una sola vez por bóveda: repara archivos escritos en modo texto (Windows)."""
+    con = vault._con
+    if con is None or db.get_setting(con, "repair_crlf") == "1":
+        return
+    try:
+        from reves import files
+
+        n = files.repair_text_mode(vault) + repair_text_mode(vault)
+        db.set_setting(con, "repair_crlf", "1")
+        if n:
+            db.audit(con, "repair_crlf", str(n))
+    except OSError:
+        pass
 
 
 def auto_backup_if_due(vault: "Vault") -> None:

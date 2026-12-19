@@ -61,9 +61,15 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); clearTimeout(timer); save(); }
   }
   async function addImages(fileList) {
-    const imgs = [...fileList].filter((f) => /^image\/(png|jpe?g|gif|webp)$/.test(f.type));
-    if (!imgs.length) return false;
-    for (const f of imgs) {
+    const all = [...fileList];
+    const imgs = all.filter((f) => /^image\/(png|jpe?g|gif|webp)$/.test(f.type));
+    const big = imgs.filter((f) => f.size > 20 * 1024 * 1024);
+    if (all.length > imgs.length) toast('Solo se insertan imágenes PNG, JPG, GIF o WebP.', 'err');
+    if (big.length) toast('Una imagen supera el límite de 20 MB.', 'err');
+    const ok = imgs.filter((f) => f.size <= 20 * 1024 * 1024);
+    if (!ok.length) return false;
+    const imgsOk = ok;
+    for (const f of imgsOk) {
       uploading++;
       try {
         const name = f.name && f.name !== 'image.png' ? f.name : `captura-${Date.now()}.${f.type.split('/')[1]}`;
@@ -124,21 +130,21 @@
 
   {#if mode !== 'view'}
     <div class="bar">
-      <button onclick={() => line('## ')} title="Título">H</button>
-      <button onclick={() => insert('**', '**', 'texto')} title="Negrita (Ctrl+B)"><b>B</b></button>
-      <button onclick={() => insert('_', '_', 'texto')} title="Cursiva (Ctrl+I)"><i>I</i></button>
-      <button onclick={() => insert('`', '`', 'código')} title="Código en línea" class="mono">`c`</button>
-      <button onclick={() => insert('\n```bash\n', '\n```\n', 'comando')} title="Bloque de código" class="mono">{'{ }'}</button>
+      <button onclick={() => line('## ')} title="Título" aria-label="Título"><Icon name="heading" size={15} /></button>
+      <button onclick={() => insert('**', '**', 'texto')} title="Negrita (Ctrl+B)" aria-label="Negrita"><Icon name="bold" size={15} /></button>
+      <button onclick={() => insert('_', '_', 'texto')} title="Cursiva (Ctrl+I)" aria-label="Cursiva"><Icon name="italic" size={15} /></button>
+      <button onclick={() => insert('`', '`', 'código')} title="Código en línea" aria-label="Código en línea"><Icon name="codei" size={15} /></button>
+      <button onclick={() => insert('\n```bash\n', '\n```\n', 'comando')} title="Bloque de código" aria-label="Bloque de código"><Icon name="codeb" size={15} /></button>
       <span class="sep"></span>
-      <button onclick={() => line('- ')} title="Lista">•</button>
-      <button onclick={() => line('- [ ] ')} title="Tarea">☐</button>
-      <button onclick={() => line('> ')} title="Cita">❝</button>
-      <button onclick={() => insert('[', '](https://)', 'enlace')} title="Enlace"><Icon name="link" size={14} /></button>
-      <button onclick={() => insert('\n| Columna | Columna |\n|---|---|\n| ', ' |  |\n', 'dato')} title="Tabla">▦</button>
+      <button onclick={() => line('- ')} title="Lista" aria-label="Lista"><Icon name="list" size={15} /></button>
+      <button onclick={() => line('- [ ] ')} title="Tarea" aria-label="Tarea"><Icon name="task" size={15} /></button>
+      <button onclick={() => line('> ')} title="Cita" aria-label="Cita"><Icon name="quote" size={15} /></button>
+      <button onclick={() => insert('[', '](https://)', 'enlace')} title="Enlace" aria-label="Enlace"><Icon name="link" size={15} /></button>
+      <button onclick={() => insert('\n| Columna | Columna |\n|---|---|\n| ', ' |  |\n', 'dato')} title="Tabla" aria-label="Tabla"><Icon name="table" size={15} /></button>
       <span class="sep"></span>
-      <button onclick={() => picker.click()} title="Insertar imagen o GIF"><Icon name="image" size={14} /></button>
+      <button onclick={() => picker.click()} title="Insertar imagen o GIF" aria-label="Insertar imagen"><Icon name="image" size={15} /></button>
       <input bind:this={picker} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onchange={(e) => { addImages(e.target.files); e.target.value = ''; }} />
-      <span class="hint">Pega capturas con Ctrl+V · Ctrl+S guarda</span>
+      <span class="hint">Imágenes PNG, JPG, GIF o WebP hasta 20 MB · pégalas con Ctrl+V o arrástralas</span>
     </div>
   {/if}
 
@@ -154,7 +160,7 @@
 </section>
 
 {#if confirmDel}
-  <Modal title="Eliminar nota" onclose={() => (confirmDel = false)} width={440}>
+  <Modal cmd="reves rm --nota" title="Eliminar nota" onclose={() => (confirmDel = false)} width={440}>
     <p class="muted">Se eliminará «{title}» y sus imágenes. No se puede deshacer.</p>
     <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = false)}>Cancelar</button><button class="btn sm" onclick={del}><Icon name="trash" size={15} />Eliminar</button></div>
   </Modal>

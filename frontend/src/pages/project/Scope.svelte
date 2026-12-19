@@ -2,14 +2,16 @@
   import Icon from '../../lib/Icon.svelte';
   import Select from '../../lib/Select.svelte';
   import Combobox from '../../lib/Combobox.svelte';
-  import { tagStyle } from '../../lib/labels.js';
+  import { profileOf } from '../../lib/labels.js';
+  import Tag from '../../lib/Tag.svelte';
   import { cat, assetType } from '../../lib/catalog.svelte.js';
   import { get, post, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
   let { project: p, onchange } = $props();
   let data = $state({ items: [], rules: [] });
-  let form = $state({ value: '', kind: cat.asset_type[0]?.id || 'otro', env: '', notes: '' });
+  const prof = profileOf(p);
+  let form = $state({ value: '', kind: prof.asset, env: '', notes: '' });
   let editId = $state(null);
   let edit = $state({});
   let outVal = $state('');
@@ -32,7 +34,7 @@
   let inScope = $derived(data.items.filter((i) => i.in_scope));
   let outScope = $derived(data.items.filter((i) => !i.in_scope));
   const isClient = p.kind === 'cliente';
-  let typeOpts = $derived(cat.asset_type.map((t) => ({ value: t.id, label: t.name, color: t.color })));
+  let typeOpts = $derived(cat.asset_type.map((t) => ({ value: t.id, label: t.name, color: t.color, icon: t.icon })));
   let envOpts = $derived(cat.env.map((e) => e.name));
 
   async function add(e) {
@@ -72,7 +74,7 @@
     <section class="card tbl">
       <div class="sec-title"><h2>Activos en alcance <small>· {inScope.length}</small></h2></div>
       <form class="addrow" onsubmit={add}>
-        <input class="input sm mono" bind:value={form.value} placeholder="app.tuempresa.com, 203.0.113.0/24…" aria-label="Activo" />
+        <input class="input sm mono" bind:value={form.value} placeholder={prof.scope} aria-label="Activo" />
         <Select size="sm" bind:value={form.kind} options={typeOpts} label="Tipo" />
         <Combobox size="sm" bind:value={form.env} options={envOpts} placeholder="Entorno" label="Entorno" />
         <input class="input sm" bind:value={form.notes} placeholder="Notas" aria-label="Notas" />
@@ -94,7 +96,7 @@
           {:else}
             <div class="r">
               <span class="v mono">{a.value}</span>
-              <span><span class="tag" style={tagStyle(assetType(a.kind).color)}>{assetType(a.kind).name}</span></span>
+              <span>{#if assetType(a.kind)}{@const t = assetType(a.kind)}<Tag icon={t.icon} color={t.color} label={t.name} size="sm" />{/if}</span>
               <span class="muted">{a.env || '—'}</span>
               <span class="muted nt">{a.notes || '—'}</span>
               <span class="ra"><button class="icon-btn" onclick={() => { editId = a.id; edit = { value: a.value, kind: a.kind, env: a.env, notes: a.notes, in_scope: true }; }} aria-label="Editar"><Icon name="edit" size={15} /></button>

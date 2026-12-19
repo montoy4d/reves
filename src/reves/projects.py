@@ -1,5 +1,6 @@
 """Proyectos, alcance y documentos."""
 
+import json
 import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -53,6 +54,23 @@ PROJECT_FIELDS = (
     "flag_root",
     "team",
     "ranking",
+    "extra",
+)
+EXTRA_KEYS = (
+    "test_roles",
+    "auth",
+    "api_docs",
+    "app_platform",
+    "app_id",
+    "app_version",
+    "ad_domain",
+    "dc",
+    "cloud_provider",
+    "cloud_accounts",
+    "ssids",
+    "site",
+    "segments",
+    "vpn",
 )
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -103,6 +121,19 @@ def _check_fields(data: dict) -> dict:
                 value = None
             elif not isinstance(value, str) or not DATE_RE.match(value):
                 raise ProjectError("Fecha con formato inválido (AAAA-MM-DD).")
+        elif key == "extra":
+            if not isinstance(value, dict):
+                raise ProjectError("Datos del servicio no válidos.")
+            clean = {}
+            for k, val in value.items():
+                if k not in EXTRA_KEYS:
+                    continue
+                val = str(val or "").strip()
+                if len(val) > 500:
+                    raise ProjectError("Uno de los datos del servicio es demasiado largo.")
+                if val:
+                    clean[k] = val
+            value = json.dumps(clean, ensure_ascii=False)
         elif key == "client_type":
             if value not in ("empresa", "persona"):
                 raise ProjectError("El cliente debe ser una empresa o una persona natural.")
@@ -149,6 +180,8 @@ def create(vault: "Vault", data: dict) -> dict:
     if kind != "practica":
         practice_type = ""
     fields = _check_fields(data)
+    if kind == "practica" and practice_type != "ctf":
+        fields.pop("end_date", None)
     if not fields.get("name"):
         raise ProjectError("El proyecto necesita un nombre.")
     with vault.conn() as con:
@@ -191,6 +224,11 @@ def _get_row(con, pid: str) -> dict:
 def _decorate(con, p: dict) -> dict:
     for flag in ("retest_enabled", "archived", "program_private", "flag_user", "flag_root"):
         p[flag] = bool(p[flag])
+    try:
+        p["extra"] = json.loads(p.get("extra") or "{}")
+    except ValueError:
+        p["extra"] = {}
+    p["profile"] = catalog.profile_of(con, p["service"]) if p["kind"] == "cliente" else ""
     p["stages"] = list(stages_of(p))
     events = db.rows(
         con.execute(
@@ -211,6 +249,17 @@ def _decorate(con, p: dict) -> dict:
         "SELECT count(*) FROM documents WHERE project_id = ?", (p["id"],)
     ).fetchone()[0]
     p["blockers"] = blockers(con, p, "ejecucion") if p["kind"] == "cliente" else []
+    if p["kind"] == "practica":
+        p["flag_count"] = con.execute(
+            "SELECT count(*) FROM flags WHERE project_id = ?", (p["id"],)
+        ).fetchone()[0]
+        total, solved, pts = con.execute(
+            "SELECT count(*), coalesce(sum(status = 'resuelto'), 0), "
+            "coalesce(sum(CASE WHEN status = 'resuelto' THEN points ELSE 0 END), 0) "
+            "FROM challenges WHERE project_id = ?",
+            (p["id"],),
+        ).fetchone()
+        p["ctf"] = {"total": total, "solved": solved, "points": pts}
     if p["kind"] == "bugbounty":
         from reves import bounty
 
@@ -327,6 +376,10 @@ def set_stage(vault: "Vault", pid: str, stage: str) -> dict:
                     "Antes de pasar a esta etapa falta: " + "; ".join(missing) + ".", 409
                 )
         _set_stage(con, pid, stage)
+        # Labs y entornos propios no tienen fecha de fin fija: es el día en que los terminas.
+        if p["kind"] == "practica" and p["practice_type"] != "ctf":
+            end = today().isoformat() if stage == "cierre" else None
+            con.execute("UPDATE projects SET end_date = ? WHERE id = ?", (end, pid))
         db.audit(con, "stage_changed", f"{pid}:{stage}")
         return _decorate(con, _get_row(con, pid))
 
@@ -568,9 +621,13 @@ def upcoming(vault: "Vault", pid: str | None = None, horizon_days: int = 60) -> 
                     )
 
             if p["kind"] != "cliente":
+                ctf = p["practice_type"] == "ctf"
                 if idx == 0:
-                    add(p["start_date"], "Inicio", "inicio")
-                add(p["end_date"], "Fin" if p["kind"] == "practica" else "Fin del programa", "fin")
+                    add(p["start_date"], "Inicio del evento" if ctf else "Inicio", "inicio")
+                if p["kind"] == "bugbounty":
+                    add(p["end_date"], "Fecha objetivo", "fin")
+                elif ctf:
+                    add(p["end_date"], "Fin del evento", "fin")
                 continue
             if idx < pos["ejecucion"]:
                 add(p["start_date"], "Inicio de las pruebas", "inicio")

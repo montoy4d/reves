@@ -9,6 +9,7 @@ reordenar, cortar ni mezclar bloques entre archivos.
 """
 
 import hashlib
+import io
 import mimetypes
 import os
 import re
@@ -48,6 +49,21 @@ def clean_name(name: str) -> str:
     return name or "archivo"
 
 
+def sniff(head: bytes, name: str) -> str:
+    """Tipo por contenido para imágenes (no depende de la extensión ni del registro de Windows)."""
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if head[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    guess = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    # Una extensión de imagen sin el contenido de una imagen no se trata como imagen.
+    return "application/octet-stream" if guess.startswith("image/") else guess
+
+
 def blob_path(vault: "Vault", file_id: str) -> Path:
     return vault.dir / "blobs" / file_id[:2] / f"{file_id}.bin"
 
@@ -69,8 +85,9 @@ async def save_stream(vault: "Vault", name: str, stream: AsyncIterator[bytes]) -
     size = 0
     index = 0
     buf = bytearray()
+    head = b""
     tmp = path.with_suffix(".part")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | storage.BINARY, 0o600)
     try:
 
         def write_chunk(data: bytes, final: bool) -> None:
@@ -85,6 +102,8 @@ async def save_stream(vault: "Vault", name: str, stream: AsyncIterator[bytes]) -
             if size > MAX_SIZE:
                 raise FileError("El archivo supera el límite de 500 MB.", 413)
             digest.update(part)
+            if len(head) < 16:
+                head += part[: 16 - len(head)]
             buf += part
             while len(buf) > CHUNK:
                 write_chunk(bytes(buf[:CHUNK]), False)
@@ -100,7 +119,7 @@ async def save_stream(vault: "Vault", name: str, stream: AsyncIterator[bytes]) -
     os.close(fd)
     os.replace(tmp, path)
     name = clean_name(name)
-    mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    mime = sniff(head, name)
     meta = {
         "id": file_id,
         "name": name,
@@ -126,26 +145,60 @@ def get_meta(vault: "Vault", file_id: str) -> dict:
     return meta
 
 
+def _decrypt_all(aes: AESGCM, file_id: str, data: bytes) -> bool:
+    try:
+        for _ in _chunks(aes, file_id, io.BytesIO(data)):
+            pass
+        return True
+    except FileError:
+        return False
+
+
+def repair_text_mode(vault: "Vault") -> int:
+    """Repara blobs guardados en modo texto por versiones anteriores en Windows.
+
+    Ese error solo agregó un \r antes de cada \n, así que quitarlo devuelve el original
+    exacto. Se confirma descifrando todo con AES-GCM antes de reemplazar el archivo.
+    """
+    fixed = 0
+    blobs = vault.dir / "blobs"
+    if not blobs.is_dir():
+        return 0
+    for path in blobs.rglob("*.bin"):
+        file_id = path.stem
+        aes = AESGCM(vault.file_key(file_id))
+        data = path.read_bytes()
+        if b"\r\n" not in data or _decrypt_all(aes, file_id, data):
+            continue
+        fixed_data = data.replace(b"\r\n", b"\n")
+        if _decrypt_all(aes, file_id, fixed_data):
+            storage.write_private(path, fixed_data)
+            fixed += 1
+    return fixed
+
+
+def _chunks(aes: AESGCM, file_id: str, fh) -> Iterator[bytes]:
+    if fh.read(4) != MAGIC:
+        raise FileError("Archivo dañado.", 500)
+    prefix = fh.read(8)
+    index = 0
+    header = fh.read(4)
+    while header:
+        ct = fh.read(int.from_bytes(header, "big"))
+        header = fh.read(4)
+        final = not header
+        try:
+            yield aes.decrypt(prefix + index.to_bytes(4, "big"), ct, _aad(file_id, index, final))
+        except InvalidTag:
+            raise FileError("El archivo fue alterado o está dañado.", 500) from None
+        index += 1
+
+
 def read_stream(vault: "Vault", file_id: str) -> Iterator[bytes]:
     """Descifra al vuelo, bloque por bloque. Falla si el archivo fue alterado."""
     aes = AESGCM(vault.file_key(file_id))
     with open(blob_path(vault, file_id), "rb") as fh:
-        if fh.read(4) != MAGIC:
-            raise FileError("Archivo dañado.", 500)
-        prefix = fh.read(8)
-        index = 0
-        header = fh.read(4)
-        while header:
-            ct = fh.read(int.from_bytes(header, "big"))
-            header = fh.read(4)
-            final = not header
-            try:
-                yield aes.decrypt(
-                    prefix + index.to_bytes(4, "big"), ct, _aad(file_id, index, final)
-                )
-            except InvalidTag:
-                raise FileError("El archivo fue alterado o está dañado.", 500) from None
-            index += 1
+        yield from _chunks(aes, file_id, fh)
 
 
 def delete(vault: "Vault", con, file_id: str) -> None:

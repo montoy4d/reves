@@ -6,6 +6,7 @@
   import Combobox from '../../lib/Combobox.svelte';
   import { get, post, api, download } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
+  import { profileOf, PROFILES } from '../../lib/labels.js';
 
   let { project: p } = $props();
   let data = $state(null);
@@ -18,7 +19,8 @@
   let edit = $state(null);
   let now = $state(Date.now());
   const base = `/projects/${p.id}/log`;
-  const TOOLS = ['nmap', 'Burp Suite', 'ffuf', 'gobuster', 'feroxbuster', 'nuclei', 'sqlmap', 'nikto', 'hydra', 'Metasploit', 'curl', 'Navegador', 'Manual', 'subfinder', 'amass', 'httpx', 'wpscan', 'testssl.sh'];
+  // Primero las herramientas típicas del servicio; luego el resto, sin repetir.
+  const TOOLS = [...new Set([...profileOf(p).tools, ...(p.kind === 'bugbounty' ? PROFILES.web.tools : []), ...PROFILES.general.tools])];
 
   async function load() {
     data = await get(base);
@@ -182,7 +184,7 @@
 {/if}
 
 {#if edit}
-  <Modal title="Editar entrada" onclose={() => (edit = null)} width={600}>
+  <Modal cmd="reves log --edit" title="Editar entrada" onclose={() => (edit = null)} width={600}>
     <form class="ef" onsubmit={saveEdit}>
       <div class="grid2">
         <div class="field"><label for="eip">IP de origen</label><Select id="eip" bind:value={edit.source_ip} options={ipOpts} /></div>

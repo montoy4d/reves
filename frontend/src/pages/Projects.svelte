@@ -4,7 +4,8 @@
   import Empty from '../lib/Empty.svelte';
   import Upcoming from '../lib/Upcoming.svelte';
   import ProjectForm from './project/ProjectForm.svelte';
-  import { PRACTICE, kindOf, stageLabel, tagStyle, money } from '../lib/labels.js';
+  import { PRACTICE, kindOf, stageLabel, money } from '../lib/labels.js';
+  import Tag from '../lib/Tag.svelte';
   import { fdate } from '../lib/fmt.js';
   import { get } from '../lib/api.js';
 
@@ -40,9 +41,9 @@
       const earned = Object.keys(b.earned).length ? ` · ${money(b.earned)}` : '';
       return { text: b.total ? `${b.total} reporte${b.total > 1 ? 's' : ''} · ${b.valid} válido${b.valid === 1 ? '' : 's'}${earned}` : 'Sin reportes enviados', warn: false };
     }
-    if (p.practice_type === 'laboratorio') return { text: `user ${p.flag_user ? '✓' : '·'}  root ${p.flag_root ? '✓' : '·'}`, warn: false, mono: true };
-    if (p.practice_type === 'ctf' && p.ranking) return { text: `Posición ${p.ranking}`, warn: false };
-    if (p.end_date) return { text: `Termina ${fdate(p.end_date, { year: false })}`, warn: false };
+    if (p.practice_type === 'laboratorio') return { text: p.flag_count ? `${p.flag_count} flag${p.flag_count > 1 ? 's' : ''}` : 'Sin flags todavía', warn: false };
+    if (p.practice_type === 'ctf') return { text: p.ranking ? `Posición ${p.ranking}` : p.ctf.total ? `${p.ctf.solved} de ${p.ctf.total} retos · ${p.ctf.points} pts` : 'Sin retos todavía', warn: false };
+    if (p.stage === 'cierre' && p.end_date) return { text: `Terminado ${fdate(p.end_date, { year: false })}`, warn: false };
     return { text: `Creado ${fdate(p.created_at, { year: false })}`, warn: false };
   }
   function sub(p) {
@@ -91,7 +92,7 @@
         <a class="card pc" class:arch={p.archived} href="#/proyectos/{p.id}/resumen">
           <div class="top">
             <div class="nm"><b>{p.name}</b><span class="mono">{sub(p)}</span></div>
-            <span class="tag" style={tagStyle(k.color)}>{p.kind === 'bugbounty' ? 'Bug bounty' : k.label}</span>
+            <Tag icon={k.glyph} color={k.color} label={k.label} size="sm" />
           </div>
           <div class="segs">
             {#each p.stages as s, i}<span class:done={i < idx} class:now={i === idx}></span>{/each}

@@ -107,3 +107,90 @@ def test_logbook_flow_and_scope(client):
     assert "FUERA" in csv and "'=cmd" in csv
     lab = new_project(client, kind="practica", practice_type="ctf", name="CTF")["id"]
     assert client.get(f"/api/projects/{lab}/log").status_code == 400
+
+
+def test_windows_text_mode_blobs_are_repaired(client, vault):
+    """Versiones anteriores escribían en modo texto en Windows: \\n pasaba a \\r\\n."""
+    from reves import backups, db, files
+
+    create(client)
+    n = client.post("/api/notes", json={"title": "x"}).json()
+    # Un PNG cuyo cifrado contenga saltos de línea es casi seguro con suficientes bytes.
+    data = PNG + bytes(range(256)) * 64
+    fid = client.post(
+        f"/api/notes/{n['id']}/assets", params={"name": "a.png"}, content=data
+    ).json()["id"]
+    path = files.blob_path(vault, fid)
+    good = path.read_bytes()
+    assert b"\n" in good
+    path.write_bytes(good.replace(b"\n", b"\r\n"))
+    assert client.get(f"/api/files/{fid}").status_code == 500
+    with vault.conn() as con:
+        db.set_setting(con, "repair_crlf", "0")
+    backups.repair_once(vault)
+    assert path.read_bytes() == good
+    r = client.get(f"/api/files/{fid}")
+    assert r.status_code == 200 and r.content == data
+
+
+def test_image_type_comes_from_content(client):
+    create(client)
+    n = client.post("/api/notes", json={"title": "x"}).json()
+    # Extensión de imagen pero contenido de texto: no se acepta como imagen
+    r = client.post(f"/api/notes/{n['id']}/assets", params={"name": "a.png"}, content=b"hola")
+    assert r.status_code == 400
+    # Contenido PNG con nombre sin extensión: sí
+    r = client.post(f"/api/notes/{n['id']}/assets", params={"name": "captura"}, content=PNG)
+    assert r.status_code == 200 and r.json()["mime"] == "image/png"
+
+
+def test_lab_flags_and_ctf_challenges(client):
+    from .test_projects import new_project
+
+    create(client)
+    lab = new_project(client, kind="practica", practice_type="laboratorio", name="Lab")
+    assert lab["end_date"] is None
+    f = client.post(
+        f"/api/projects/{lab['id']}/flags", json={"name": "user", "value": "HTB{x}"}
+    ).json()
+    client.patch(f"/api/projects/{lab['id']}/flags/{f['id']}", json={"description": "por SSH"})
+    items = client.get(f"/api/projects/{lab['id']}/flags").json()["items"]
+    assert items[0]["description"] == "por SSH"
+    # Al completar el lab, la fecha de fin es la de hoy; al reabrirlo se borra
+    done = client.post(f"/api/projects/{lab['id']}/stage", json={"stage": "cierre"}).json()
+    assert done["end_date"]
+    back = client.post(f"/api/projects/{lab['id']}/stage", json={"stage": "escalada"}).json()
+    assert back["end_date"] is None
+    # Los retos solo existen en CTF
+    assert client.get(f"/api/projects/{lab['id']}/challenges").status_code == 400
+
+    ctf = new_project(client, kind="practica", practice_type="ctf", name="CTF")
+    base = f"/api/projects/{ctf['id']}/challenges"
+    c = client.post(base, json={"name": "Login", "category": "web", "points": 100}).json()
+    assert c["status"] == "pendiente"
+    c = client.patch(f"{base}/{c['id']}", json={"flag": "flag{ok}"}).json()
+    assert c["status"] == "resuelto" and c["solved_at"]
+    assert client.post(base, json={"name": "x", "category": "nope"}).status_code == 400
+    up = client.post(f"{base}/{c['id']}/files", params={"name": "dump.pcap"}, content=b"abc")
+    assert up.status_code == 200
+    client.post(f"{base}/{c['id']}/paths", json={"path": "C:\\\\ctf\\\\reto\\\\bin.elf"})
+    d = client.get(base).json()
+    assert d["stats"] == {"total": 1, "solved": 1, "points": 100, "points_total": 100}
+    names = [x["name"] for x in d["items"][0]["files"]]
+    assert names == ["dump.pcap", "bin.elf"]
+    got = client.get(f"{base}/{c['id']}/files/{up.json()['id']}")
+    assert got.content == b"abc"
+    cat = client.get("/api/catalog").json()["ctf_category"]
+    assert next(x for x in cat if x["id"] == "web")["uses"] == 1
+    assert client.delete(f"{base}/{c['id']}").status_code == 200
+
+
+def test_service_profile_and_extra(client):
+    from .test_projects import new_project
+
+    create(client)
+    p = new_project(client, service="Pentesting móvil", extra={"app_platform": "Android", "x": 1})
+    assert p["profile"] == "movil" and p["extra"] == {"app_platform": "Android"}
+    n = client.post("/api/notes", json={"title": "c"}).json()
+    assert client.patch(f"/api/notes/{n['id']}", json={"color": "verde"}).json()["color"] == "verde"
+    assert client.patch(f"/api/notes/{n['id']}", json={"color": "#fff"}).status_code == 400

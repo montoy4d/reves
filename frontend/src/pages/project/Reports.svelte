@@ -114,7 +114,7 @@
 </section>
 
 {#if modal}
-  <Modal title={modal.mode === 'edit' ? 'Editar reporte' : 'Nuevo reporte'} onclose={() => !busy && (modal = null)} width={720}>
+  <Modal cmd={modal.mode === 'edit' ? 'reves edit --reporte' : 'reves add --reporte'} title={modal.mode === 'edit' ? 'Editar reporte' : 'Nuevo reporte'} onclose={() => !busy && (modal = null)} width={720}>
     <form class="f" onsubmit={submit}>
       <div class="body">
         <div class="field"><label for="rt">Título</label><input id="rt" class="input" bind:value={f.title} placeholder="IDOR permite ver facturas de otros usuarios" required /></div>
@@ -158,7 +158,7 @@
   </Modal>
 {/if}
 {#if confirmDel}
-  <Modal title="Eliminar reporte" onclose={() => (confirmDel = null)} width={440}>
+  <Modal cmd="reves rm --reporte" title="Eliminar reporte" onclose={() => (confirmDel = null)} width={440}>
     <p class="muted">Se eliminará «{confirmDel.title}». No se puede deshacer.</p>
     <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = null)}>Cancelar</button><button class="btn sm" onclick={del}><Icon name="trash" size={15} />Eliminar</button></div>
   </Modal>

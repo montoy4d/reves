@@ -42,6 +42,7 @@ class ProjectIn(BaseModel):
     retest_days: int | None = None
     description: str | None = None
     archived: bool | None = None
+    extra: dict[str, Any] | None = None
 
 
 class StageIn(BaseModel):
@@ -182,6 +183,7 @@ def router(session) -> APIRouter:
 
 class CatalogIn(BaseModel):
     name: str | None = None
+    icon: str | None = None
     color: str | None = None
     grp: str | None = None
     required: bool | None = None
@@ -268,6 +270,7 @@ class NoteIn(BaseModel):
     title: str | None = None
     body: str | None = None
     pinned: bool | None = None
+    color: str | None = None
 
 
 class IpIn(BaseModel):
@@ -409,6 +412,102 @@ def logbook_router(session) -> APIRouter:
     @r.delete("/{eid}")
     def remove(pid: str, eid: str, v: Vault = Depends(session)):
         logbook.delete(v, pid, eid)
+        return {"ok": True}
+
+    return r
+
+
+class FlagIn(BaseModel):
+    name: str | None = None
+    value: str | None = None
+    description: str | None = None
+
+
+class ChallengeIn(BaseModel):
+    name: str | None = None
+    category: str | None = None
+    points: int | None = None
+    status: str | None = None
+    target: str | None = None
+    flag: str | None = None
+    note: str | None = None
+
+
+class PathIn(BaseModel):
+    path: str
+
+
+def practice_router(session) -> APIRouter:
+    from reves import practice
+
+    r = APIRouter(prefix="/api/projects/{pid}")
+
+    @r.get("/flags")
+    def flags(pid: str, v: Vault = Depends(session)):
+        return {"items": practice.list_flags(v, pid)}
+
+    @r.post("/flags")
+    def add_flag(pid: str, body: FlagIn, v: Vault = Depends(session)):
+        return practice.save_flag(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.patch("/flags/{fid}")
+    def edit_flag(pid: str, fid: str, body: FlagIn, v: Vault = Depends(session)):
+        return practice.save_flag(v, pid, body.model_dump(exclude_unset=True), fid)
+
+    @r.delete("/flags/{fid}")
+    def del_flag(pid: str, fid: str, v: Vault = Depends(session)):
+        practice.delete_flag(v, pid, fid)
+        return {"ok": True}
+
+    @r.get("/challenges")
+    def challenges(pid: str, v: Vault = Depends(session)):
+        return practice.list_challenges(v, pid)
+
+    @r.post("/challenges")
+    def add_ch(pid: str, body: ChallengeIn, v: Vault = Depends(session)):
+        return practice.save_challenge(v, pid, body.model_dump(exclude_unset=True))
+
+    @r.patch("/challenges/{cid}")
+    def edit_ch(pid: str, cid: str, body: ChallengeIn, v: Vault = Depends(session)):
+        return practice.save_challenge(v, pid, body.model_dump(exclude_unset=True), cid)
+
+    @r.delete("/challenges/{cid}")
+    def del_ch(pid: str, cid: str, v: Vault = Depends(session)):
+        practice.delete_challenge(v, pid, cid)
+        return {"ok": True}
+
+    @r.post("/challenges/{cid}/files")
+    async def up_file(
+        pid: str, cid: str, request: Request, name: str = Query(...), v: Vault = Depends(session)
+    ):
+        return await practice.add_file(v, pid, cid, name, request.stream())
+
+    @r.post("/challenges/{cid}/paths")
+    def add_path(pid: str, cid: str, body: PathIn, v: Vault = Depends(session)):
+        return practice.add_path(v, pid, cid, body.path)
+
+    @r.get("/challenges/{cid}/files/{xid}")
+    def get_file(pid: str, cid: str, xid: str, v: Vault = Depends(session)):
+        row = practice.file_of(v, pid, cid, xid)
+        stream = files.read_stream(v, row["file_id"])
+        first = next(stream, b"")
+
+        def body():
+            yield first
+            yield from stream
+
+        return StreamingResponse(
+            body(),
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(row['name'])}",
+                "Content-Length": str(row["size"]),
+            },
+        )
+
+    @r.delete("/challenges/{cid}/files/{xid}")
+    def del_file(pid: str, cid: str, xid: str, v: Vault = Depends(session)):
+        practice.delete_file(v, pid, cid, xid)
         return {"ok": True}
 
     return r

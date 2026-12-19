@@ -1,6 +1,6 @@
 <script>
   import { fade, scale } from 'svelte/transition';
-  let { title, onclose, children, width = 560 } = $props();
+  let { title, cmd = '', onclose, children, width = 560 } = $props();
   function key(e) { if (e.key === 'Escape') onclose(); }
 </script>
 
@@ -9,7 +9,7 @@
 <div class="wrap" role="dialog" aria-modal="true" aria-label={title}>
   <div class="card modal" style="max-width:{width}px" transition:scale={{ duration: 150, start: 0.97 }}>
     <div class="hd">
-      <h2>{title}</h2>
+      <div class="tt">{#if cmd}<span class="cmd"><b>$</b> {cmd}</span>{/if}<h2>{title}</h2></div>
       <button class="x" onclick={onclose} aria-label="Cerrar">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
@@ -22,8 +22,11 @@
   .back { position: fixed; inset: 0; z-index: 40; background: rgba(5, 5, 7, .72); backdrop-filter: blur(3px); }
   .wrap { position: fixed; inset: 0; z-index: 41; display: grid; place-items: center; padding: 24px; pointer-events: none; overflow-y: auto; }
   .modal { pointer-events: auto; width: 100%; padding: 24px 26px; display: flex; flex-direction: column; gap: 18px; border-color: #2a2a31; box-shadow: 0 40px 100px -30px rgba(0,0,0,.9); }
-  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .tt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .cmd { font-family: var(--mono); font-size: 11.5px; color: var(--tx-4); letter-spacing: .2px; }
+  .cmd b { color: var(--red); font-weight: 600; }
+  h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
   .x { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--tx-3); cursor: pointer; }
   .x:hover { color: #fff; border-color: #3a3a42; }
 </style>

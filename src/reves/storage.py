@@ -12,10 +12,14 @@ def ensure_private_dir(path: Path) -> None:
         os.chmod(path, 0o700)
 
 
+# En Windows, os.open abre en modo texto si no se pide binario: cada \n se escribiría como \r\n.
+BINARY = getattr(os, "O_BINARY", 0)
+
+
 def write_private(path: Path, data: bytes) -> None:
     """Escribe de forma atómica con permisos solo para el usuario."""
     tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | BINARY, 0o600)
     try:
         os.write(fd, data)
         os.fsync(fd)

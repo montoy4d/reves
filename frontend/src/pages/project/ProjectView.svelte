@@ -8,7 +8,9 @@
   import Reports from './Reports.svelte';
   import Logbook from './Logbook.svelte';
   import NotesPanel from '../../lib/NotesPanel.svelte';
-  import { kindOf, tagStyle } from '../../lib/labels.js';
+  import { kindOf } from '../../lib/labels.js';
+  import Tag from '../../lib/Tag.svelte';
+  import Challenges from './Challenges.svelte';
   import { get, api } from '../../lib/api.js';
   import { toast } from '../../lib/toast.svelte.js';
 
@@ -33,6 +35,8 @@
       { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'), soon('informe', 'Informe')];
     if (p.kind === 'bugbounty') return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'reportes', label: 'Reportes' },
       { id: 'bitacora', label: 'Bitácora' }, { id: 'notas', label: 'Notas' }, soon('herramientas', 'Herramientas'), soon('evidencias', 'Evidencias')];
+    if (p.practice_type === 'ctf') return [{ id: 'resumen', label: 'Resumen' }, { id: 'retos', label: 'Retos' }, { id: 'notas', label: 'Notas' },
+      soon('herramientas', 'Herramientas'), soon('informe', 'Write-ups')];
     return [{ id: 'resumen', label: 'Resumen' }, { id: 'alcance', label: 'Alcance' }, { id: 'notas', label: 'Notas' },
       soon('herramientas', 'Herramientas'), soon('hallazgos', 'Hallazgos'), soon('evidencias', 'Evidencias'),
       soon('informe', p.practice_type === 'entorno' ? 'Informe' : 'Write-up')];
@@ -58,9 +62,10 @@
     <div class="crumb"><a href="#/proyectos">Proyectos</a><span>/</span>{p.name}</div>
     <div class="row">
       <div class="title">
-        <div class="t1"><h1>{p.name}</h1><span class="tag" style={tagStyle(k.color)}>{p.kind === 'bugbounty' ? 'Bug bounty' : k.label}</span>
-          {#if p.kind === 'cliente' && p.service}<span class="svc">{p.service}</span>{:else if p.platform}<span class="svc">{p.platform}</span>{/if}
-          {#if p.archived}<span class="tag arch">Archivado</span>{/if}</div>
+        <div class="t1"><h1>{p.name}</h1>
+          <span class="meta"><Tag icon={k.glyph} color={k.color} label={k.label} />
+          {#if p.kind === 'cliente' && p.service}<i></i><span class="svc">{p.service}</span>{:else if p.platform}<i></i><span class="svc">{p.platform}</span>{/if}
+          {#if p.archived}<i></i><Tag icon="layers" color="#8b8b94" label="Archivado" />{/if}</span></div>
         <p class="mono">{[p.code, ...p.targets].join(' · ')}</p>
       </div>
       <div class="acts">
@@ -84,7 +89,8 @@
     </nav>
   </header>
 
-  {#if tab === 'alcance'}<Scope project={p} onchange={load} />
+  {#if tab === 'alcance' && p.practice_type !== 'ctf'}<Scope project={p} onchange={load} />
+  {:else if tab === 'retos' && p.practice_type === 'ctf'}<Challenges project={p} />
   {:else if tab === 'documentos' && p.kind === 'cliente'}<Documents project={p} onchange={load} />
   {:else if tab === 'reportes' && p.kind === 'bugbounty'}<Reports project={p} onchange={load} />
   {:else if tab === 'bitacora' && p.kind !== 'practica'}<Logbook project={p} />
@@ -95,7 +101,7 @@
 
 {#if editing}<ProjectForm project={p} onclose={() => (editing = false)} onsaved={(np) => { editing = false; p = { ...p, ...np }; load(); toast('Proyecto actualizado.'); }} />{/if}
 {#if confirmDel}
-  <Modal title="Eliminar proyecto" onclose={() => { confirmDel = false; delText = ''; }} width={480}>
+  <Modal cmd="reves rm --proyecto" title="Eliminar proyecto" onclose={() => { confirmDel = false; delText = ''; }} width={480}>
     <p class="warnp">Se eliminarán para siempre el alcance, los documentos y sus archivos cifrados. Esta acción no se puede deshacer.</p>
     <div class="field"><label for="dt">Escribe <b>{p.name}</b> para confirmar</label><input id="dt" class="input" bind:value={delText} autocomplete="off" /></div>
     <div class="btns"><button class="btn ghost sm" onclick={() => (confirmDel = false)}>Cancelar</button>
@@ -115,7 +121,8 @@
   .t1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.6px; }
   .svc { font-size: 13px; color: var(--tx-3); }
-  .tag.arch { color: #a5a5ad; background: #1d1d22; border: 1px solid #2c2c33; }
+  .meta { display: inline-flex; align-items: center; gap: 12px; margin-left: 6px; padding-top: 4px; }
+  .meta i { width: 4px; height: 4px; border-radius: 1px; background: #3a3a42; transform: rotate(45deg); }
   .title p { margin: 0; font-size: 12.5px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acts { display: flex; gap: 10px; }
   .sq { width: 38px; padding: 0; }

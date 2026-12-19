@@ -14,6 +14,9 @@ if TYPE_CHECKING:
 
 KINDS = ("nota", "writeup")
 MAX_BODY = 2_000_000
+MAX_IMAGE = 20 * 1024 * 1024
+# Colores sutiles para distinguir notas en la lista ("" = sin color).
+NOTE_COLORS = ("", "rojo", "ambar", "verde", "azul", "violeta")
 IMAGE_MIMES = ("image/png", "image/jpeg", "image/gif", "image/webp")
 ASSET_RE = re.compile(r"/api/files/([0-9a-f]{32})")
 
@@ -35,7 +38,7 @@ def list_notes(vault: "Vault", pid: str | None, kind: str = "nota") -> list[dict
     with vault.conn() as con:
         _check_project(con, pid)
         q = (
-            "SELECT id, project_id, kind, title, pinned, created_at, updated_at, "
+            "SELECT id, project_id, kind, title, pinned, color, created_at, updated_at, "
             "substr(body, 1, 240) AS excerpt FROM notes WHERE kind = ? AND "
         )
         q += "project_id = ?" if pid else "project_id IS NULL"
@@ -63,6 +66,10 @@ def _clean(data: dict) -> dict:
         out["body"] = body
     if "pinned" in data:
         out["pinned"] = 1 if data["pinned"] else 0
+    if "color" in data:
+        if data["color"] not in NOTE_COLORS:
+            raise ProjectError("Color no válido.")
+        out["color"] = data["color"]
     return out
 
 
@@ -94,7 +101,9 @@ def update(vault: "Vault", nid: str, data: dict) -> dict:
     with vault.conn() as con:
         _row(con, nid)
         if fields:
-            fields["updated_at"] = now()
+            # Fijar o colorear no cuenta como editar: la nota no salta al inicio de la lista.
+            if "title" in fields or "body" in fields:
+                fields["updated_at"] = now()
             sets = ", ".join(f"{k} = :{k}" for k in fields)
             con.execute(f"UPDATE notes SET {sets} WHERE id = :id", {**fields, "id": nid})  # noqa: S608
         return _row(con, nid)
@@ -128,6 +137,10 @@ async def add_asset(vault: "Vault", nid: str, name: str, stream) -> dict:
         with vault.conn() as con:
             files.delete(vault, con, meta["id"])
         raise ProjectError("Solo se pueden insertar imágenes PNG, JPG, GIF o WebP.")
+    if meta["size"] > MAX_IMAGE:
+        with vault.conn() as con:
+            files.delete(vault, con, meta["id"])
+        raise ProjectError("La imagen supera el límite de 20 MB.")
     with vault.conn() as con:
         con.execute("INSERT INTO note_assets(file_id, note_id) VALUES(?, ?)", (meta["id"], nid))
     return {**meta, "url": f"/api/files/{meta['id']}"}

@@ -9,13 +9,62 @@ from reves import db
 if TYPE_CHECKING:
     from reves.vault import Vault
 
-KINDS = ("service", "doc_type", "asset_type", "env", "platform")
+KINDS = ("service", "doc_type", "asset_type", "env", "platform", "ctf_category")
+# Íconos que el usuario puede elegir para lo que agrega (los dibuja la interfaz).
+ICONS = (
+    "web",
+    "api",
+    "domain",
+    "host",
+    "range",
+    "mobile",
+    "cube",
+    "server",
+    "cloud",
+    "wifi",
+    "database",
+    "container",
+    "key",
+    "lock",
+    "code",
+    "terminal",
+    "chip",
+    "mail",
+    "user",
+    "tree",
+    "perimeter",
+    "shield",
+    "layers",
+    "bolt",
+    "beaker",
+    "doc",
+    "clip",
+    "eye",
+    "magnifier",
+    "network",
+    "picture",
+    "puzzle",
+    "chain",
+    "pwn",
+    "reverse",
+)
+# Perfil de un servicio: cambia ejemplos del alcance, herramientas sugeridas y datos propios.
+PROFILES = ("web", "api", "movil", "infra_ext", "infra_int", "ad", "cloud", "wifi", "general")
+DEFAULTS = {
+    "service": ("shield", "#9a9aa3"),
+    "doc_type": ("doc", "#9a9aa3"),
+    "asset_type": ("cube", "#9a9aa3"),
+    "env": ("layers", "#9a9aa3"),
+    "platform": ("beaker", "#7c93f5"),
+    "ctf_category": ("puzzle", "#9a9aa3"),
+}
 DOC_GROUPS = ("legal", "anexo", "otro")
 PLATFORM_GROUPS = ("bugbounty", "practica")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 USAGE = {
     "doc_type": ("documents", "kind", "documento"),
     "asset_type": ("scope_items", "kind", "activo"),
+    "ctf_category": ("challenges", "category", "reto"),
 }
 
 
@@ -34,6 +83,7 @@ def _check_kind(kind: str) -> None:
 def _out(r: dict) -> dict:
     r["required"] = bool(r["required"])
     r["expires"] = bool(r["expires"])
+    r["builtin"] = bool(r.get("builtin"))
     return r
 
 
@@ -54,6 +104,7 @@ def _usage(con, kind: str, item: dict) -> int:
         "service": ("SELECT count(*) FROM projects WHERE service = ?", item["name"]),
         "env": ("SELECT count(*) FROM scope_items WHERE env = ?", item["name"]),
         "platform": ("SELECT count(*) FROM projects WHERE platform = ?", item["name"]),
+        "ctf_category": ("SELECT count(*) FROM challenges WHERE category = ?", item["id"]),
     }[kind]
     return con.execute(q[0], (q[1],)).fetchone()[0]
 
@@ -74,6 +125,20 @@ def exists(con, kind: str, item_id: str) -> bool:
     )
 
 
+def _builtin(con, kind: str, item_id: str) -> bool:
+    r = con.execute(
+        "SELECT builtin FROM catalog WHERE kind = ? AND id = ?", (kind, item_id)
+    ).fetchone()
+    return bool(r and r[0])
+
+
+def profile_of(con, service_name: str) -> str:
+    r = con.execute(
+        "SELECT grp FROM catalog WHERE kind = 'service' AND name = ?", (service_name or "",)
+    ).fetchone()
+    return r[0] if r and r[0] in PROFILES else "general"
+
+
 def _clean(kind: str, data: dict) -> dict:
     out = {}
     if "name" in data:
@@ -83,10 +148,18 @@ def _clean(kind: str, data: dict) -> dict:
         if len(name) > 80:
             raise CatalogError("El nombre es demasiado largo (máximo 80 caracteres).")
         out["name"] = name
-    if kind == "asset_type" and "color" in data:
+    if "color" in data and kind != "platform":
         if not COLOR_RE.match(str(data["color"] or "")):
             raise CatalogError("Color no válido.")
         out["color"] = data["color"].lower()
+    if "icon" in data and kind != "platform":
+        if data["icon"] not in ICONS:
+            raise CatalogError("Ícono no válido.")
+        out["icon"] = data["icon"]
+    if kind == "service" and "grp" in data:
+        if data["grp"] not in PROFILES:
+            raise CatalogError("Tipo de servicio no válido.")
+        out["grp"] = data["grp"]
     if kind == "platform" and "grp" in data:
         if data["grp"] not in PLATFORM_GROUPS:
             raise CatalogError("Grupo no válido.")
@@ -121,18 +194,24 @@ def create(vault: "Vault", kind: str, data: dict) -> dict:
         row = {
             "id": uuid.uuid4().hex[:12],
             "kind": kind,
-            "color": "",
-            "grp": {"doc_type": "otro", "platform": "practica"}.get(kind, ""),
+            "grp": {"doc_type": "otro", "platform": "practica", "service": "general"}.get(kind, ""),
+            "icon": DEFAULTS[kind][0],
+            "color": DEFAULTS[kind][1],
+            "builtin": 0,
             "required": 0,
             "expires": 0,
             "position": pos,
             **fields,
         }
-        if kind == "asset_type" and not row["color"]:
-            row["color"] = "#a5a5ad"
+        row.update(fields)
+        if kind == "platform":
+            row["icon"], row["color"] = (
+                ("bug", "#e2a957") if row["grp"] == "bugbounty" else ("beaker", "#7c93f5")
+            )
         con.execute(
-            "INSERT INTO catalog(id, kind, name, color, grp, required, expires, position) "
-            "VALUES(:id, :kind, :name, :color, :grp, :required, :expires, :position)",
+            "INSERT INTO catalog(id, kind, name, color, grp, required, expires, position, icon, "
+            "builtin) VALUES(:id, :kind, :name, :color, :grp, :required, :expires, :position, "
+            ":icon, :builtin)",
             row,
         )
         return _out(row)
@@ -144,6 +223,13 @@ def update(vault: "Vault", kind: str, item_id: str, data: dict) -> dict:
     with vault.conn() as con:
         if not exists(con, kind, item_id):
             raise CatalogError("Elemento no encontrado.", 404)
+        if _builtin(con, kind, item_id):
+            # Los de fábrica quedan fijos: solo se ajusta si un documento es obligatorio o vence.
+            fields = {k: v for k, v in fields.items() if k in ("required", "expires")}
+        if kind == "platform" and "grp" in fields:
+            fields["icon"], fields["color"] = (
+                ("bug", "#e2a957") if fields["grp"] == "bugbounty" else ("beaker", "#7c93f5")
+            )
         if "name" in fields:
             _unique(con, kind, fields["name"], skip=item_id)
         if fields:
@@ -181,6 +267,8 @@ def delete(vault: "Vault", kind: str, item_id: str) -> None:
     with vault.conn() as con:
         if not exists(con, kind, item_id):
             raise CatalogError("Elemento no encontrado.", 404)
+        if _builtin(con, kind, item_id):
+            raise CatalogError("Los elementos de fábrica no se pueden eliminar.", 409)
         if kind in USAGE:
             table, col, noun = USAGE[kind]
             n = con.execute(
