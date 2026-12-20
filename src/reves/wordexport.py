@@ -4,6 +4,7 @@ plantilla propia del pentester rellenada con docxtpl (en un entorno Jinja aislad
 import io
 import re
 import uuid
+import zipfile
 from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -33,6 +34,17 @@ SEV_HEX = {
 FONT = "Arial"
 MONO = "Consolas"
 MAX_TEMPLATE = 20 * 1024 * 1024
+# Un .docx es un ZIP: se limita lo que puede expandirse antes de que python-docx lo cargue.
+MAX_UNPACKED = 200 * 1024 * 1024
+MAX_PARTS = 2000
+
+
+def check_docx_zip(data: bytes) -> None:
+    """Rechaza ZIP con demasiadas partes o que se expanden de más (bomba de descompresión)."""
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_PARTS or sum(i.file_size for i in infos) > MAX_UNPACKED:
+            raise ValueError("plantilla demasiado grande al descomprimirse")
 LOGO = Path(__file__).parent / "assets" / "reves-logo.png"
 
 T = {
@@ -996,6 +1008,7 @@ async def add_template(vault: "Vault", name: str, stream) -> dict:
         # Se valida por el contenido, no por el nombre: un .docx es un ZIP que Word sabe abrir.
         if meta["size"] > MAX_TEMPLATE:
             raise ValueError
+        check_docx_zip(data)
         Document(io.BytesIO(data))
     except Exception:  # noqa: BLE001 - cualquier fallo al abrirlo significa que no es un .docx válido
         with vault.conn() as con:

@@ -154,3 +154,20 @@ def test_tour_seen_per_vault(client):
     assert client.get("/api/tour").json() == {"seen": False}
     client.post("/api/tour/seen")
     assert client.get("/api/tour").json() == {"seen": True}
+
+
+def test_template_zip_bomb_is_rejected(client, monkeypatch):
+    import io
+    import zipfile
+
+    from reves import wordexport
+
+    create(client)
+    monkeypatch.setattr(wordexport, "MAX_UNPACKED", 1024 * 1024)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("word/document.xml", b"\0" * (4 * 1024 * 1024))  # comprime a unos KB
+    assert len(buf.getvalue()) < 100 * 1024
+    r = client.post("/api/report-templates", params={"name": "bomba.docx"}, content=buf.getvalue())
+    assert r.status_code == 400
+    assert client.get("/api/report-templates").json()["items"] == []

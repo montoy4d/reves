@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from reves import __version__, api_projects, backups, catalog, db, files, projects
@@ -47,32 +47,38 @@ min-height:100vh;margin:0"><p>La interfaz no está compilada. Ejecuta <code>npm 
 
 
 # --- modelos ---------------------------------------------------------------
+# Tope de longitud en todo secreto que entra: Argon2 recibe el texto completo y un cuerpo
+# enorme solo serviría para gastar memoria y CPU.
+Secret = Field(max_length=1024)
+Code = Field(max_length=128)
+
+
 class CreateIn(BaseModel):
-    password: str
-    pin: str
+    password: str = Secret
+    pin: str = Secret
 
 
 class PasswordIn(BaseModel):
-    password: str
+    password: str = Secret
 
 
 class PinIn(BaseModel):
-    pin: str
+    pin: str = Secret
 
 
 class RecoverIn(BaseModel):
-    code: str
-    new_password: str
+    code: str = Code
+    new_password: str = Secret
 
 
 class ChangePasswordIn(BaseModel):
-    current: str
-    new: str
+    current: str = Secret
+    new: str = Secret
 
 
 class ChangePinIn(BaseModel):
-    password: str
-    pin: str
+    password: str = Secret
+    pin: str = Secret
 
 
 class SettingsIn(BaseModel):
@@ -216,6 +222,10 @@ def create_app(
 
     @app.post("/api/vault/unlock-pin")
     def unlock_pin(body: PinIn, request: Request):
+        # El PIN solo sirve al navegador que ya tuvo sesión (status oculta el bloqueo a los
+        # demás): otro proceso o usuario del equipo no puede probarlo contra la bóveda.
+        if not vault.csrf_for(request.cookies.get(COOKIE)):
+            raise VaultError("Sesión no válida. Usa tu contraseña maestra.", 401)
         vault.unlock_pin(body.pin)
         return start_session(request)
 
