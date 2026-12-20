@@ -8,6 +8,7 @@
 ### El expediente completo de cada pentest, local y cifrado.
 
 ![Licencia](https://img.shields.io/badge/licencia-MIT-1a1a1e?style=flat-square)
+![Docker Compose](https://img.shields.io/badge/docker-compose-1a1a1e?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-1a1a1e?style=flat-square)
 ![Plataformas](https://img.shields.io/badge/Windows%20%C2%B7%20Linux-1a1a1e?style=flat-square)
 ![Idiomas](https://img.shields.io/badge/ES%20%C2%B7%20EN-1a1a1e?style=flat-square)
