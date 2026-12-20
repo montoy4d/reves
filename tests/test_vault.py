@@ -60,7 +60,7 @@ def test_pin_attempts_then_master_required(client, vault):
     r = client.post("/api/vault/unlock-pin", json={"pin": "000111"})
     assert vault.state == "closed"
     r = client.post("/api/vault/unlock-pin", json={"pin": PIN})
-    assert r.status_code == 409
+    assert r.status_code == 401  # cerrar la bóveda también borra las sesiones
 
 
 def test_master_hours_limit(client, vault, clock):
@@ -189,3 +189,25 @@ def test_security_summary(client):
     assert first["password"] and first["pin"] and first["recovery"]
     client.post("/api/security/pin", json={"password": PASSWORD, "pin": "739204"})
     assert client.get("/api/security/summary").json()["pin"] >= first["pin"]
+
+
+def test_pin_requires_existing_browser_session(client, vault):
+    create(client)
+    client.post("/api/vault/lock")
+    # Un cliente sin la cookie de sesión no puede ni probar el PIN.
+    client.cookies.clear()
+    r = client.post("/api/vault/unlock-pin", json={"pin": PIN})
+    assert r.status_code == 401
+    assert vault.state == "pin_locked"
+    assert vault._pin_fails == 0  # ni siquiera cuenta como intento
+
+
+def test_oversized_secrets_rejected(client):
+    huge = "a" * 5000
+    assert (
+        client.post("/api/vault/create", json={"password": huge, "pin": PIN}).status_code == 422
+    )
+    assert client.post("/api/vault/unlock", json={"password": huge}).status_code == 422
+    assert client.post("/api/vault/unlock-pin", json={"pin": huge}).status_code == 422
+    body = {"code": huge, "new_password": PASSWORD}
+    assert client.post("/api/vault/recover", json=body).status_code == 422
