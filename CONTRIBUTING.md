@@ -14,7 +14,7 @@ Todas las contribuciones serán revisadas antes de integrarse.
 
 - **Local primero:** Reves solo escucha en `127.0.0.1` y no realiza conexiones externas por su cuenta.
 - **Seguro por defecto:** datos cifrados, ninguna telemetría y validación de todo archivo importado.
-- **Simple de instalar:** un comando para instalar y otro para iniciar.
+- **Simple de instalar:** un comando para instalar y otro para iniciar, con pipx o con `docker compose up -d`.
 
 ## Seguridad
 

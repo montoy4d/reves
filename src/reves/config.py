@@ -1,5 +1,6 @@
 """Configuración fija de Reves."""
 
+import ipaddress
 import os
 from pathlib import Path
 
@@ -23,6 +24,32 @@ def allowed_hosts(port: int) -> list[str]:
 
 def allowed_origins(port: int) -> set[str]:
     return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+
+
+def bind_host() -> str:
+    """Dirección en la que escucha el servidor.
+
+    Por defecto 127.0.0.1. La imagen de Docker usa REVES_HOST=0.0.0.0 porque, dentro del
+    contenedor, 127.0.0.1 no es alcanzable desde el anfitrión; el aislamiento lo da el
+    puerto publicado solo en 127.0.0.1 del anfitrión (ver docs/despliegue-docker.md).
+    """
+    return os.environ.get("REVES_HOST", "").strip() or HOST
+
+
+def parse_host(value: str) -> str:
+    """Acepta solo direcciones IP literales: nada de nombres que dependan del DNS."""
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError as exc:
+        raise ValueError(f"dirección no válida: {value!r}") from exc
+
+
+def is_loopback(host: str) -> bool:
+    return ipaddress.ip_address(host).is_loopback
+
+
+def default_port() -> str:
+    return os.environ.get("REVES_PORT", "").strip() or str(DEFAULT_PORT)
 
 
 def default_data_dir() -> Path:

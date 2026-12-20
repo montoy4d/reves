@@ -20,6 +20,7 @@ frontend/.svelte-kit/
 *.reves
 *.db
 *.sqlite
+data/
 
 # Entorno
 .env

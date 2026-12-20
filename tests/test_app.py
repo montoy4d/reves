@@ -38,3 +38,27 @@ def test_no_api_docs_exposed(tmp_path):
 
 def test_port_validation():
     assert parse_args(["--port", "7341"]).port == 7341
+
+
+def test_host_defaults_to_loopback(monkeypatch):
+    monkeypatch.delenv("REVES_HOST", raising=False)
+    monkeypatch.delenv("REVES_PORT", raising=False)
+    args = parse_args([])
+    assert args.host == "127.0.0.1"
+    assert args.port == 7340
+
+
+def test_host_and_port_from_env(monkeypatch):
+    monkeypatch.setenv("REVES_HOST", "0.0.0.0")  # noqa: S104
+    monkeypatch.setenv("REVES_PORT", "7345")
+    args = parse_args([])
+    assert args.host == "0.0.0.0"  # noqa: S104
+    assert args.port == 7345
+
+
+def test_host_rejects_names(monkeypatch):
+    import pytest
+
+    monkeypatch.delenv("REVES_HOST", raising=False)
+    with pytest.raises(SystemExit):
+        parse_args(["--host", "evil.example"])
