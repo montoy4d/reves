@@ -1,0 +1,35 @@
+# Reves con Docker Compose.  docker compose up -d  ->  http://127.0.0.1:7340
+# Guía completa: docs/despliegue-docker.md
+
+name: reves
+
+services:
+  reves:
+    build:
+      context: .
+    image: reves:local
+    container_name: reves
+    restart: unless-stopped
+    init: true
+    environment:
+      # El puerto interno y el publicado deben coincidir: Reves valida Host y Origin.
+      REVES_PORT: ${REVES_PORT:-7340}
+    ports:
+      # Solo en el loopback del anfitrión. NUNCA "7340:7340" (expondría Reves a tu red).
+      - "127.0.0.1:${REVES_PORT:-7340}:${REVES_PORT:-7340}"
+    volumes:
+      - reves-data:/data
+    # Endurecimiento (OWASP A05: configuración segura)
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+
+volumes:
+  reves-data:
+    name: reves-data

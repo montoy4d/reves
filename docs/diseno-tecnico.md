@@ -8,24 +8,22 @@ Este documento define cómo funciona Reves por dentro antes de programar el MVP:
 
 ## 1. Arquitectura
 
-```
-reves (comando)
-  └─ Uvicorn en 127.0.0.1:7340
-       └─ FastAPI
-            ├─ /api/*        API JSON (solo con sesión desbloqueada)
-            └─ /             interfaz Svelte compilada (archivos estáticos)
-                  │
-                  ▼
-        ~/.reves/            bóveda cifrada en disco
+```mermaid
+flowchart TB
+    cmd["reves (comando)<br/>o contenedor Docker"] --> uv["Uvicorn<br/>127.0.0.1:7340"]
+    uv --> fa["FastAPI"]
+    fa --> api["/api/*<br/>API JSON (solo con sesión desbloqueada)"]
+    fa --> ui["/<br/>interfaz Svelte compilada (estáticos)"]
+    api --> vault[("~/.reves/ · /data en Docker<br/>bóveda cifrada en disco")]
 ```
 
-- Un solo proceso: el servidor y la interfaz se instalan juntos con `pipx install reves`.
+- Un solo proceso: el servidor y la interfaz se instalan juntos con `pipx install reves` o en una sola imagen Docker (ver [despliegue-docker.md](despliegue-docker.md)).
 - La interfaz es una SPA en Svelte que se compila durante el empaquetado y viaja dentro del paquete Python, así que el usuario no necesita Node.
 - Sin conexiones externas: no hay telemetría, ni comprobación de actualizaciones automática, ni fuentes o scripts de internet. Las fuentes (Inter y JetBrains Mono) se incluyen en el paquete.
 
 ## 2. Carpeta de datos
 
-Por defecto `~/.reves/`. Se puede cambiar con `reves --data-dir RUTA` o con la variable `REVES_DATA_DIR`.
+Por defecto `~/.reves/`. Se puede cambiar con `reves --data-dir RUTA` o con la variable `REVES_DATA_DIR`. En la imagen Docker es `/data`, montado sobre el volumen `reves-data`.
 
 ```
 ~/.reves/
@@ -44,13 +42,19 @@ Por defecto `~/.reves/`. Se puede cambiar con `reves --data-dir RUTA` o con la v
 
 Toda la bóveda depende de una sola **llave de datos (DEK)**: 256 bits aleatorios generados al crear la bóveda. La DEK nunca se guarda en claro; se guarda **envuelta** (cifrada) por otras llaves.
 
-```
-Contraseña maestra ──Argon2id──► KEK_pass ──┐
-                                            ├──► envuelven la DEK (AES-256-GCM)
-Clave de recuperación ──HKDF───► KEK_rec  ──┘
-                                                   │
-                                   DEK ────────────┼──► SQLCipher (reves.db)
-                                                   └──► HKDF por archivo ──► blobs/
+```mermaid
+flowchart LR
+    pass["Contraseña maestra"] -- "Argon2id<br/>64 MiB · t=3 · p=4" --> kekp["KEK_pass"]
+    rec["Clave de recuperación<br/>160 bits"] -- "HKDF-SHA256" --> kekr["KEK_rec"]
+    pin["PIN (solo en sesión)"] -- "Argon2id" --> kekpin["KEK_pin<br/>solo en memoria"]
+
+    kekp -- "AES-256-GCM" --> wp["wrapped_dek_pass<br/>vault.json"]
+    kekr -- "AES-256-GCM" --> wr["wrapped_dek_recovery<br/>vault.json"]
+    kekpin -. "AES-256-GCM" .-> wpin["DEK envuelta con PIN<br/>RAM"]
+
+    wp & wr & wpin --> dek{{"DEK<br/>256 bits aleatorios"}}
+    dek -- "clave de SQLCipher" --> dbf[("reves.db")]
+    dek -- "HKDF(DEK, id del archivo)" --> fk["llave por archivo"] --> blobs[("blobs/")]
 ```
 
 | Elemento | Detalle |
@@ -85,14 +89,21 @@ Este archivo no contiene nada útil sin la contraseña o la clave de recuperaci�
 
 ### Estados
 
-```
-           crear bóveda
- [Sin bóveda] ─────────► [Desbloqueada] ◄──── PIN correcto ──── [Bloqueada con PIN]
-                              │   ▲                                   │
-       contraseña maestra     │   │            30 min sin actividad    │ 5 PIN fallidos
-       o clave recuperación   │   └──────── o botón "Bloquear" ────────┤ o 12 h desde la contraseña
-                              ▼                                       ▼
-                         [Cerrada] ◄──────── reiniciar Reves ──── [Cerrada]
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> SinBoveda: primera ejecución
+    [*] --> Cerrada: Reves se inicia con bóveda existente
+    SinBoveda --> Desbloqueada: crear bóveda
+    Cerrada --> Desbloqueada: contraseña maestra<br/>o clave de recuperación
+    Desbloqueada --> BloqueadaPIN: 30 min sin actividad<br/>o botón Bloquear
+    BloqueadaPIN --> Desbloqueada: PIN correcto
+    BloqueadaPIN --> Cerrada: 5 PIN fallidos<br/>o 12 h desde la contraseña
+    Desbloqueada --> Cerrada: 12 h desde la contraseña<br/>o reiniciar Reves
+    BloqueadaPIN --> Cerrada: reiniciar Reves
+
+    SinBoveda: Sin bóveda
+    BloqueadaPIN: Bloqueada con PIN
 ```
 
 | Situación | Qué pide Reves |
@@ -104,6 +115,59 @@ Este archivo no contiene nada útil sin la contraseña o la clave de recuperaci�
 | Contraseña olvidada | Clave de recuperación y luego una contraseña nueva |
 
 Los 30 minutos y las 12 horas se pueden ajustar en **Ajustes → Seguridad**.
+
+### Desbloqueo con la contraseña maestra
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario
+    participant UI as Interfaz
+    participant API as FastAPI
+    participant V as Vault
+    participant FS as vault.json / reves.db
+
+    U->>UI: contraseña maestra
+    UI->>API: POST /api/vault/unlock (X-Reves: 1)
+    API->>V: unlock_password()
+    alt espera de fuerza bruta activa
+        V-->>UI: 429 + retry_after
+    end
+    V->>FS: leer cabecera (sal y parámetros KDF)
+    V->>V: KEK_pass = Argon2id(contraseña, sal)
+    V->>V: DEK = AES-GCM-unwrap(KEK_pass, wrapped_dek_pass)
+    alt contraseña incorrecta
+        V->>V: espera 1 s, 2 s, 4 s… (máx. 60 s)
+        V-->>UI: 401 Contraseña incorrecta
+    end
+    V->>FS: abrir reves.db con la DEK y aplicar migraciones
+    V->>V: leer PIN y envolver la DEK con KEK_pin (solo RAM)
+    API-->>UI: cookie HttpOnly SameSite=Strict + token CSRF
+```
+
+### Bloqueo y desbloqueo con PIN
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as ticker (cada 5 s)
+    participant V as Vault
+    participant UI as Interfaz
+
+    T->>V: tick()
+    alt 30 min sin actividad
+        V->>V: cerrar reves.db y poner a cero la DEK
+        Note over V: queda solo la DEK envuelta con el PIN
+    end
+    UI->>V: POST /api/vault/unlock-pin
+    alt PIN correcto
+        V->>V: DEK = unwrap(KEK_pin) y reabrir reves.db
+        V-->>UI: desbloqueada
+    else 5 fallos o 12 h desde la contraseña
+        V->>V: borrar la DEK envuelta con el PIN
+        V-->>UI: cerrada: hace falta la contraseña maestra
+    end
+```
 
 ### Cómo funciona el PIN sin debilitar la bóveda
 
@@ -135,20 +199,106 @@ Aplica a documentos, evidencias, plantillas y resultados de herramientas.
 - Al exportar o ver un archivo, se descifra al vuelo. Nunca se escribe una copia en claro en disco, salvo que el usuario la descargue.
 - Límite por archivo configurable (por defecto 500 MB).
 
+```mermaid
+flowchart LR
+    up["Archivo subido"] --> sha["sha256 del original"]
+    up --> split["Bloques de 1 MiB"]
+    dek{{"DEK"}} -- "HKDF(info = id)" --> fk["llave del archivo"]
+    split --> enc["AES-256-GCM por bloque<br/>AAD = n.º de bloque + ¿último?"]
+    fk --> enc
+    enc --> blob[("blobs/3f/3f9a…c1.bin<br/>nombre aleatorio")]
+    sha --> meta[("tabla files<br/>nombre, MIME, tamaño, sha256")]
+    blob -. "descarga: descifrado al vuelo" .-> out["Navegador"]
+```
+
 ## 6. Modelo de datos
 
-Todas las tablas viven en `reves.db` (cifrada completa con SQLCipher). Los identificadores son UUID. Todas tienen `created_at` y `updated_at`.
+Todas las tablas viven en `reves.db` (cifrada completa con SQLCipher). Los identificadores son UUID.
 
+El diagrama refleja el esquema actual de `src/reves/db.py` (relaciones y campos clave; se omiten columnas secundarias).
+
+```mermaid
+erDiagram
+    projects ||--o{ stage_events : "etapas"
+    projects ||--o{ scope_items : "alcance"
+    projects ||--o{ scope_rules : "reglas"
+    projects ||--o{ documents : "documentos"
+    projects ||--o{ log_ips : "IP de origen"
+    projects ||--o{ log_sessions : "sesiones"
+    projects ||--o{ log_entries : "bitácora"
+    log_sessions |o--o{ log_entries : "agrupa"
+    projects |o--o{ notes : "notas"
+    notes ||--o{ note_assets : "imágenes"
+    projects ||--o{ findings : "hallazgos"
+    projects ||--o{ evidence : "evidencias"
+    findings |o--o{ evidence : "prueba"
+    bb_reports |o--o{ evidence : "prueba"
+    log_entries |o--o{ evidence : "obtenida en"
+    projects ||--o{ bb_reports : "bug bounty"
+    projects ||--o{ flags : "flags"
+    projects ||--o{ challenges : "retos CTF"
+    challenges ||--o{ challenge_files : "archivos"
+    challenges |o--o{ notes : "write-up"
+    projects ||--o| report_cfg : "informe"
+    report_templates |o--o{ report_cfg : "plantilla"
+
+    files ||--o{ documents : "adjunto"
+    files ||--o{ evidence : "captura"
+    files ||--o| note_assets : "imagen"
+    files ||--o{ challenge_files : "archivo"
+    files ||--o{ report_templates : ".docx"
+
+    projects {
+        text id PK
+        text code
+        text name
+        text kind "cliente, bug bounty o práctica"
+        text stage
+        text extra "JSON por tipo"
+    }
+    findings {
+        text id PK
+        text project_id FK
+        int num
+        text severity
+        text cvss_vector "CVSS 4.0"
+        real cvss_score
+        text cwe
+        text status
+    }
+    evidence {
+        text id PK
+        text file_id FK
+        text finding_id FK
+        text report_id FK
+        text log_entry_id FK
+    }
+    log_entries {
+        text id PK
+        text session_id FK
+        text ts
+        text source_ip
+        text target
+        text scope_state
+    }
+    files {
+        text id PK
+        text name
+        text mime
+        int size
+        text sha256
+    }
+    documents {
+        text id PK
+        text kind
+        text status
+        text valid_until
+    }
 ```
-projects ─┬─ scope_items
-          ├─ documents ─────────── files
-          ├─ log_entries
-          ├─ notes ─────────────── files (imágenes pegadas)
-          ├─ tool_sections ─ tool_results ─ files
-          ├─ findings ─ finding_evidence ─ evidence ─ files
-          └─ reports ───────────── templates ─ files
-settings · audit_events · portal_links (fase posterior)
-```
+
+Tablas globales, sin relación con un proyecto: `settings`, `audit_events`, `catalog`, `finding_templates` (biblioteca de hallazgos), `commands` (herramientas) y `report_templates`.
+
+La tabla siguiente describe el diseño funcional de cada entidad:
 
 | Tabla | Campos principales |
 |---|---|
@@ -162,7 +312,7 @@ settings · audit_events · portal_links (fase posterior)
 | `notes` | proyecto, título, contenido markdown, etiquetas, fijada |
 | `tool_sections` | proyecto, nombre de la herramienta, color, orden |
 | `tool_results` | sección, título, contenido de texto o archivo, comando usado, fecha |
-| `findings` | proyecto, código (MTY-01…), título, severidad, vector y puntaje CVSS 3.1, estado (abierto · corregido · aceptado · re-test), activo afectado, descripción, impacto, pasos, recomendación, referencias |
+| `findings` | proyecto, código (MTY-01…), título, severidad, vector y puntaje CVSS 4.0, CWE, estado (abierto · corregido · aceptado · re-test), activo afectado, descripción, impacto, pasos, recomendación, referencias |
 | `evidence` | proyecto, archivo, descripción, sha256, fecha de captura |
 | `finding_evidence` | relación entre hallazgos y evidencias |
 | `templates` | nombre, tipo (informe · propuesta · otro), archivo .docx del usuario, variables detectadas |
@@ -182,6 +332,25 @@ El esquema lleva un número de versión. Cada versión nueva de Reves aplica sus
 - **Automático:** al desbloquear por primera vez cada día, Reves guarda una copia en `~/.reves/backups/`. Conserva las últimas 7 (configurable).
 - **Formato `.reves`:** un archivo que agrupa `vault.json`, `reves.db` y `blobs/`. Todo ya está cifrado, así que el respaldo hereda la misma protección. Incluye un manifiesto con el sha256 de cada parte para detectar daños.
 - **Restaurar:** "Importar bóveda" pide la contraseña maestra o la clave de recuperación de **ese** respaldo, comprueba su integridad y lo abre sin sobrescribir la bóveda actual hasta que el usuario lo confirme.
+- **En Docker:** los respaldos automáticos quedan en el volumen (`/data/backups`). Para sacarlos del contenedor usa la exportación desde la interfaz o la copia del volumen descrita en [despliegue-docker.md](despliegue-docker.md#datos-y-respaldos).
+
+```mermaid
+flowchart LR
+    subgraph bov["Bóveda (ya cifrada)"]
+        vj["vault.json"]
+        rdb[("reves.db")]
+        bl[("blobs/")]
+    end
+    bov --> pack["Empaquetar + manifiesto<br/>sha256 de cada parte"]
+    pack --> file[/"respaldo.reves"/]
+    file --> auto[("backups/<br/>últimas 7")]
+    file --> dl["Descarga manual"]
+    dl --> imp["Importar bóveda"]
+    imp --> chk{"¿manifiesto íntegro<br/>y credencial válida?"}
+    chk -- "sí" --> conf{"¿el usuario confirma?"}
+    conf -- "sí" --> rep["Sustituye la bóveda actual"]
+    chk -- "no" --> rej["Rechazado sin tocar la bóveda"]
+```
 
 ## 8. Modelo de amenazas
 
@@ -191,7 +360,7 @@ El esquema lleva un número de versión. Cada versión nueva de Reves aplica sus
 |---|---|
 | Robo del equipo o copia de `~/.reves` | Todo cifrado con AES-256 y llave derivada con Argon2id. Sin contraseña ni clave de recuperación no hay datos |
 | Alguien usa el equipo con Reves abierto | Bloqueo a los 30 minutos y botón "Bloquear". PIN con 5 intentos. Contraseña cada 12 horas |
-| Otra persona en la misma red | El servidor solo escucha en `127.0.0.1` |
+| Otra persona en la misma red | El servidor solo escucha en `127.0.0.1`; en Docker, el puerto se publica solo en el loopback del anfitrión y el contenedor corre sin privilegios ni capacidades |
 | Una web maliciosa abierta en el mismo navegador | Validación de `Host` y `Origin`, cookie `SameSite=Strict`, token CSRF, sin CORS |
 | Salida de herramientas o archivos con código malicioso (XSS) | Los resultados se muestran como texto. El markdown se limpia. CSP estricta sin scripts en línea |
 | Archivos importados dañinos | Límite de tamaño, XML con `defusedxml`, protección contra rutas `../` y bombas zip, nunca se ejecuta nada importado |

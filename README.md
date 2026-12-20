@@ -12,7 +12,7 @@
 ![Plataformas](https://img.shields.io/badge/Windows%20%C2%B7%20Linux-1a1a1e?style=flat-square)
 ![Idiomas](https://img.shields.io/badge/ES%20%C2%B7%20EN-1a1a1e?style=flat-square)
 
-[Instalación](#instalación) · [Primeros pasos](#primeros-pasos) · [Seguridad](#seguridad) · [Desarrollo](#desarrollo)
+[Instalación](#instalación) · [Docker](docs/despliegue-docker.md) · [Primeros pasos](#primeros-pasos) · [Seguridad](#seguridad) · [Desarrollo](#desarrollo)
 
 </div>
 
@@ -69,6 +69,23 @@ Exporta en PDF o Word, en español o inglés, con tu logo y tus colores: portada
 
 ## Instalación
 
+Puedes instalar Reves con **Docker** (sin instalar Python ni Node) o con **pipx**.
+
+### Con Docker (recomendado)
+
+Necesitas **Docker** con **Compose v2** (o Docker Desktop en Windows y macOS).
+
+```bash
+git clone https://github.com/montoy4d/reves.git && cd reves
+docker compose up -d --build
+```
+
+Abre `http://127.0.0.1:7340`. Tu bóveda queda en el volumen `reves-data`, cifrada igual que en la instalación nativa. Para actualizar: `git pull && docker compose up -d --build`.
+
+El contenedor corre sin privilegios, con el sistema de archivos de solo lectura y el puerto publicado **solo en `127.0.0.1`**. Configuración, respaldos, migración desde pipx y solución de problemas en [docs/despliegue-docker.md](docs/despliegue-docker.md).
+
+### Con pipx
+
 Necesitas **Python 3.11 o superior** y **[pipx](https://pipx.pypa.io)**.
 
 ```bash
@@ -102,7 +119,7 @@ La primera vez que entras, Reves te ofrece un recorrido guiado: completo, solo l
 
 ## Seguridad
 
-- Solo escucha en `127.0.0.1`: no es accesible desde tu red ni desde internet.
+- Solo escucha en `127.0.0.1`: no es accesible desde tu red ni desde internet. En Docker, el puerto se publica únicamente en el `127.0.0.1` del anfitrión.
 - Base de datos cifrada con SQLCipher y archivos cifrados con AES-256-GCM. La llave se deriva de tu contraseña maestra con Argon2id y solo vive en memoria mientras Reves está abierto.
 - Bloqueo automático por inactividad con PIN, y contraseña maestra al iniciar y cada 12 horas.
 - Copia de seguridad diaria y exportación de toda la bóveda en un archivo `.reves`, que sigue cifrado.
@@ -122,7 +139,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-El backend usa FastAPI y la interfaz está hecha en Svelte, dentro de `frontend/` (`npm install && npm run build` para recompilarla). Antes de abrir un pull request, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+El backend usa FastAPI y la interfaz está hecha en Svelte, dentro de `frontend/` (`npm install && npm run build` para recompilarla). La arquitectura y el diseño técnico, con diagramas, están en [docs/arquitectura.md](docs/arquitectura.md) y [docs/diseno-tecnico.md](docs/diseno-tecnico.md). Antes de abrir un pull request, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
